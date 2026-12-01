@@ -81,7 +81,12 @@ tmap_save(t,filename=paste0("../Documents/Birmingham_Cromer_diagonal/all_deltas.
 
 
 
-load("data_processed/iterative_delta_estimates_Birmingham_Cromer_diagonal.RData")
+load("data_processed/iterative_delta_estimates_Birmingham_Cromer_diagonal.RData",verbose=TRUE)
+# replace delta values with mean
+for (i in 1:12) {
+result[[i]]$deltal_ite <- deltal_con
+ result[[i]]$deltau_ite <- deltau_con
+}
 result <- sapply(1:length(sites_index_diagonal),FUN = iter_sigmau_site,sites = sites_index_diagonal,cond_site_names = site_name_diagonal,par_est = est_all_diag1,folder_name = "Birmingham_Cromer_diagonal/sigmau",simplify = FALSE)
 # save estimates
 #save(result, file="data_processed/iterative_sigmau_estimates_Birmingham_Cromer_diagonal.RData")
@@ -102,7 +107,7 @@ size_point <- 0.7
 tmphi0 <- tm_shape(xyUK20_sf) + tm_dots() + tm_shape(est_phi) + tm_dots(fill="phi0",size = size_point, fill.scale =tm_scale_continuous(values="brewer.blues"),fill.legend = tm_legend(title = TeX("$\\phi_0$"))) + tm_layout(legend.position=c("right","top"),legend.height = 12)
 tmphi1 <- tm_shape(xyUK20_sf) + tm_dots() + tm_shape(est_phi) + tm_dots(fill="phi1",size = size_point, fill.scale =tm_scale_continuous(values="brewer.blues"),fill.legend = tm_legend(title = TeX("$\\phi_1$"))) + tm_layout(legend.position=c("right","top"),legend.height = 12)
 t <- tmap_arrange(tmphi0,tmphi1,ncol=2)
-tmap_save(t,filename=paste0("../Documents/Birmingham_Cromer_diagonal/phi0_phi1.png"),width=5,height=4)
+tmap_save(t,filename=paste0("../Documents/Birmingham_Cromer_diagonal/phi0_phi1_delta_fixed.png"),width=5,height=4)
 
 # plot sigma_u against distance for all sites
 get_sigma_distance <- function(i, grid = xyUK20_sf,site_names=site_name_diagonal,tmp = result, cond_site_index = sites_index_diagonal) {
@@ -150,7 +155,7 @@ size_point <- 0.7
 tmphi2 <- tm_shape(xyUK20_sf) + tm_dots() + tm_shape(est_phi) + tm_dots(fill="phi2",size = size_point, fill.scale =tm_scale_continuous(values="brewer.blues"),fill.legend = tm_legend(title = TeX("$\\phi_2$"))) + tm_layout(legend.position=c("right","top"),legend.height = 12)
 tmphi3 <- tm_shape(xyUK20_sf) + tm_dots() + tm_shape(est_phi) + tm_dots(fill="phi3",size = size_point, fill.scale =tm_scale_continuous(values="brewer.blues"),fill.legend = tm_legend(title = TeX("$\\phi_3$"))) + tm_layout(legend.position=c("right","top"),legend.height = 12)
 t <- tmap_arrange(tmphi2,tmphi3,ncol=2)
-tmap_save(t,filename=paste0("../Documents/Birmingham_Cromer_diagonal/phi2_phi3.png"),width=5,height=4)
+tmap_save(t,filename=paste0("../Documents/Birmingham_Cromer_diagonal/phi2_phi3_fixed_deltas.png"),width=5,height=4)
 
 # plot sigma_u against distance for all sites
 get_sigma_distance <- function(i, grid = xyUK20_sf,site_names=site_name_diagonal,tmp = result, cond_site_index = sites_index_diagonal) {
@@ -166,6 +171,12 @@ ggsave(p,filename=paste0("../Documents/Birmingham_Cromer_diagonal/sigl_distance_
 
 # try phi0,phi1,phi2,phi3 joint estimation
 load("data_processed/iterative_delta_estimates_Birmingham_Cromer_diagonal.RData")
+# replace delta values with mean
+for (i in 1:12) {
+  result[[i]]$deltal_ite <- deltal_con
+  result[[i]]$deltau_ite <- deltau_con
+}
+
 result <- sapply(1:length(sites_index_diagonal),FUN = iter_sigmas_site,sites = sites_index_diagonal,cond_site_names = site_name_diagonal,par_est = est_all_diag1,folder_name = "Birmingham_Cromer_diagonal/sigmas",simplify = FALSE)
 # save these estimates
 #save(result, file="data_processed/iterative_sigmas_estimates_Birmingham_Cromer_diagonal.RData")
@@ -193,7 +204,7 @@ tmphi1 <- tm_shape(xyUK20_sf) + tm_dots() + tm_shape(est_phi) + tm_dots(fill="ph
 tmphi2 <- tm_shape(xyUK20_sf) + tm_dots() + tm_shape(est_phi) + tm_dots(fill="phi2",size = size_point, fill.scale =tm_scale_continuous(values="brewer.blues"),fill.legend = tm_legend(title = TeX("$\\phi_2$"))) + tm_layout(legend.position=c("right","top"),legend.height = 12)
 tmphi3 <- tm_shape(xyUK20_sf) + tm_dots() + tm_shape(est_phi) + tm_dots(fill="phi3",size = size_point, fill.scale =tm_scale_continuous(values="brewer.blues"),fill.legend = tm_legend(title = TeX("$\\phi_3$"))) + tm_layout(legend.position=c("right","top"),legend.height = 12)
 t <- tmap_arrange(tmphi0,tmphi1,tmphi2,tmphi3,ncol=4)
-tmap_save(t,filename=paste0("../Documents/Birmingham_Cromer_diagonal/phis_all4.png"),width=8,height=4)
+tmap_save(t,filename=paste0("../Documents/Birmingham_Cromer_diagonal/phis_all4_fixed_deltas.png"),width=8,height=4)
 
 # plots against 94 marginal quantile --------
 load("data_processed/94thresholds.RData")
