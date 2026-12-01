@@ -261,14 +261,14 @@ plot_name <- "DoubleLaplace_Laplace_Birmingham_Glasgow"
 ggsave(p,filename=paste0(folder_name,plot_name,".png"),width=6,height=4)
 ggsave(p,filename=paste0(folder_name,plot_name,".pdf"),width=6,height=4)
 
-# 5.2 try to find keef estimates
+# 5.2 plots -------------------------------------------------------------------
 # load("data_processed/est_all.RData",verbose=TRUE) # old grid observed data estimates
 # load("data_processed/paramest.rda",verbose=TRUE) # multivariate results 
 # load("data_processed/alphaspatial.RData",verbose=TRUE) # estimates without Keef constraints on old grid
 
 # plot alpha and beta against distance
-# load estimates with keef constraints
-load("data_processed/N9000_sequential2_AGG_all12sites90.RData",verbose=TRUE)
+#load estimates with keef constraints
+#load("data_processed/N9000_sequential2_AGG_all12sites90.RData",verbose=TRUE)
 sites_selection <- c("Birmingham","Glasgow","London", "Inverness","Lancaster","Cromer")
 #sites_selection <- names(df_sites)[!(names(df_sites) %in% c("Birmingham","Glasgow","London", "Inverness","Lancaster","Cromer"))]
 if ("Birmingham" %in% sites_selection) {
@@ -304,10 +304,10 @@ p3 <- grid.arrange(grobs = lapply(list(p1,p2), "+", margin),ncol=2)
 p4 <- ggplot(tmp2 |> dplyr::filter(cond_site %in% sites_selection[1:3])) + geom_point(aes(x=dij,y=b,col=cond_site),size=point_size) + labs(x="Distance from conditioning site [km]",y=TeX("$\\beta$"),col=c("Conditioning site")) + scale_color_manual(values=c13[1:ncol(df_sites)][names(df_sites) %in% sites_selection[1:3]]) + ylim(c(0,1))
 p5 <- ggplot(tmp2 |> dplyr::filter(cond_site %in% sites_selection[4:6])) + geom_point(aes(x=dij,y=b,col=cond_site),size=point_size) + labs(x="Distance from conditioning site [km]",y=TeX("$\\beta$"),col=c("Conditioning site")) + scale_color_manual(values=c13[1:ncol(df_sites)][names(df_sites) %in% sites_selection[4:6]]) + ylim(c(0,1))
 p6 <- grid.arrange(grobs = lapply(list(p4,p5), "+", margin),ncol=2)
-plot_name <- "alpha_scatterplot_not_selected_sites" # change for different site selection
+plot_name <- paste0("alpha_scatterplot",site_plot_name,"_selected_sites")
 ggsave(p3,filename=paste0(folder_name,plot_name,".png"),width=13,height=4)
 ggsave(p3,filename=paste0(folder_name,plot_name,".pdf"),width=13,height=4)
-plot_name <- "beta_scatterplot_not_selected_sites" # change for different site selection
+plot_name <- paste0("beta_scatterplot",site_plot_name,"_selected_sites")
 ggsave(p6,filename=paste0(folder_name,plot_name,".png"),width=13,height=4)
 ggsave(p6,filename=paste0(folder_name,plot_name,".pdf"),width=13,height=4)
 # plot alpha and beta values on a map
@@ -325,12 +325,12 @@ misscol <- "aquamarine"
   b <- tmp2 %>% dplyr::filter(cond_site %in% sites_selection[i]) %>% pull(b)
   estsf <- cbind(xyUK20_sf, data.frame("a"=a,"b"=b))
 
-  pa[[i]] <- tm_shape(estsf) + tm_dots(fill="a",fill.scale = tm_scale_continuous(limits=limsa,values="viridis",value.na=misscol,label.na = "Conditioning\n site"),size=point_size, fill.legend = tm_legend(title=TeX("$\\alpha$"))) +  tm_layout(legend.position=c("right","top"),legend.height = 10,legend.text.size = legend_text_size,legend.title.size=legend_title_size,legend.reverse=TRUE,frame=FALSE,legend.show=(i==2)) + tm_title(text=title_map) 
-  pb[[i]] <- tm_shape(estsf) + tm_dots(fill="b",fill.scale = tm_scale_continuous(limits=limsb,values="brewer.blues",value.na=misscol,label.na = "Conditioning\n site"),size=point_size, fill.legend = tm_legend(title=TeX("$\\beta$"))) +  tm_layout(legend.position=c("right","top"),legend.height = 12,legend.text.size = legend_text_size,legend.title.size=legend_title_size,legend.reverse=TRUE,frame=FALSE,legend.show=(i==2)) + tm_title(text=title_map) 
+  pa[[i]] <- tm_shape(estsf) + tm_dots(fill="a",fill.scale = tm_scale_continuous(limits=limsa,values="viridis",value.na=misscol,label.na = "Conditioning\n site"),size=point_size, fill.legend = tm_legend(title=TeX("$\\alpha$"),frame=FALSE)) +  tm_layout(legend.position=c("right","top"),legend.height = 13,legend.text.size = legend_text_size,legend.title.size=legend_title_size,legend.reverse=TRUE,frame=FALSE,legend.show=(i==2)) + tm_title(text=title_map) 
+  pb[[i]] <- tm_shape(estsf) + tm_dots(fill="b",fill.scale = tm_scale_continuous(limits=limsb,values="brewer.blues",value.na=misscol,label.na = "Conditioning\n site"),size=point_size, fill.legend = tm_legend(title=TeX("$\\beta$"),frame=FALSE)) +  tm_layout(legend.position=c("right","top"),legend.height = 13,legend.text.size = legend_text_size,legend.title.size=legend_title_size,legend.reverse=TRUE,frame=FALSE,legend.show=(i==2)) + tm_title(text=title_map) 
 
 }
 pall <- tmap_arrange(pa[[1]],pb[[1]],pa[[2]],pb[[2]],pa[[3]],pb[[3]],pa[[4]],pb[[4]],pa[[5]],pb[[5]],pa[[6]],pb[[6]],ncol=4)
-plot_name <- "alpha_beta_not_selected_sites" # change for different site selection
+plot_name <- paste0("alpha_beta",site_plot_name,"_selected_sites") # change for different site selection
 tmap_save(pall,filename=paste0(folder_name,plot_name,".png"),height=15,width=13)
 tmap_save(pall,filename=paste0(folder_name,plot_name,".pdf"),height=15,width=13)
 
@@ -343,11 +343,9 @@ plot_ab <- function(tmp) { ggplot(tmp) +
     scale_fill_manual(values = c("aoriginal" = "#009ADA", "new" = "#C11432"),labels = c("Without constraints","With Keef constraints"))  + theme(axis.text.y = element_text(angle = 90, vjust = 0.5),legend.title=element_blank()) + labs(col="") + facet_wrap(~cond_site,ncol=3)  + xlim(c(0,1))
 }
 p <- plot_ab(tmp=tmp3)
-plot_name <- "plot_density_b_nokeef_keef_selected" # change for different site selection
-
+plot_name <- paste0("plot_density_b_nokeef_keef",site_plot_name,"_selected")
 ggsave(p,filename=paste0(folder_name,plot_name,".png"),width=10,height=6) 
 ggsave(p,filename=paste0(folder_name,plot_name,".pdf"),width=10,height=6) 
-
 
 # plot alpha, beta and beta with Keef constraints on a map hedgehog plot
 plot_ab <- function(tmp) { ggplot(tmp) + 
@@ -358,8 +356,7 @@ plot_ab <- function(tmp) { ggplot(tmp) +
     scale_color_manual(values = c("aoriginal" = "#009ADA", "new" = "#C11432"),labels = c("Without constraints","With Keef constraints")) + coord_fixed() + theme(axis.text.y = element_text(angle = 90, vjust = 0.5)) + labs(col="") + facet_wrap(~cond_site,ncol=3) +ylim(c(0,1)) + xlim(c(0,1)) 
 }
 p <- plot_ab(tmp=tmp3)
-plot_name <- "plot_ab_nokeef_keef_selected" # change for different site selection
-
+plot_name <- paste0("plot_ab_nokeef_keef",site_plot_name,"_selected")
 ggsave(p,filename=paste0(folder_name,plot_name,".png"),width=10,height=6) 
 #ggsave(p,filename=paste0(folder_name,plot_name,".pdf"),width=10,height=6) 
 library(png)
@@ -383,11 +380,11 @@ for (i in 1:length(sites_selection)) {
   nrow_facet <- 1
   b <- tmp2 %>% dplyr::filter(cond_site %in% sites_selection[i]) %>% pull(b_keef)
   estsf <- cbind(xyUK20_sf, data.frame("a"=a,"b"=b))
-  pb[[i]] <- tm_shape(estsf) + tm_dots(fill="b",fill.scale = tm_scale_continuous(limits=limsb,values="brewer.blues",value.na=misscol,label.na = "Conditioning\n site"),size=point_size, fill.legend = tm_legend(title=TeX("$\\beta$"))) +  tm_layout(legend.position=c("right","top"),legend.height = 12,legend.text.size = legend_text_size,legend.title.size=legend_title_size,legend.reverse=TRUE,frame=FALSE,legend.show=(i==length(sites_selection))) + tm_title(text=title_map) 
+  pb[[i]] <- tm_shape(estsf) + tm_dots(fill="b",fill.scale = tm_scale_continuous(limits=limsb,values="brewer.blues",value.na=misscol,label.na = "Conditioning\n site"),size=point_size, fill.legend = tm_legend(title=TeX("$\\beta$"),frame=FALSE)) +  tm_layout(legend.position=c("right","top"),legend.height = 12.5,legend.text.size = legend_text_size,legend.title.size=legend_title_size,legend.reverse=TRUE,frame=FALSE,legend.show=(i==length(sites_selection))) + tm_title(text=title_map) 
   
 }
 pall <- tmap_arrange(pb[[1]],pb[[2]],pb[[3]],pb[[4]],pb[[5]],pb[[6]],ncol=6)
-plot_name <- "beta_keef_selected_sites" # change for different site selection
+plot_name <- paste0("beta_keef",site_plot_name,"_selected_sites") 
 tmap_save(pall,filename=paste0(folder_name,plot_name,".png"),height=6,width=16)
 tmap_save(pall,filename=paste0(folder_name,plot_name,".pdf"),height=6,width=16)
 # plot also for the rest of the sites by changing site selection above
@@ -413,12 +410,12 @@ for (i in 1:length(unique(est_all_sf$tau))) {
   a <- est_all_sf %>% dplyr::filter(cond_site %in% sites_selection[1],tau %in% unique(est_all_sf$tau)[i]) %>% pull(a)
   b <- est_all_sf %>% dplyr::filter(cond_site %in% sites_selection[1],tau %in% unique(est_all_sf$tau)[i]) %>% pull(b)
   estsf <- cbind(xyUK20_sf, data.frame("a"=a,"b"=b))
-  pa[[i]] <- tm_shape(estsf) + tm_dots(fill="a",fill.scale = tm_scale_continuous(limits=limsb,values="viridis",value.na=misscol,label.na = "Conditioning\n site"),size=point_size, fill.legend = tm_legend(title=TeX("$\\alpha$"))) +  tm_layout(legend.position=c("right","top"),legend.height = 12,legend.text.size = legend_text_size,legend.title.size=legend_title_size,legend.reverse=TRUE,frame=FALSE,legend.show=(i == length(unique(est_all_sf$tau)))) + tm_title(text=title_map) 
-  pb[[i]] <- tm_shape(estsf) + tm_dots(fill="b",fill.scale = tm_scale_continuous(limits=limsb,values="brewer.blues",value.na=misscol,label.na = "Conditioning\n site"),size=point_size, fill.legend = tm_legend(title=TeX("$\\beta$"))) +  tm_layout(legend.position=c("right","top"),legend.height = 12,legend.text.size = legend_text_size,legend.title.size=legend_title_size,legend.reverse=TRUE,frame=FALSE,legend.show=(i == length(unique(est_all_sf$tau)))) + tm_title(text=title_map) 
+  pa[[i]] <- tm_shape(estsf) + tm_dots(fill="a",fill.scale = tm_scale_continuous(limits=limsb,values="viridis",value.na=misscol,label.na = "Conditioning\n site"),size=point_size, fill.legend = tm_legend(title=TeX("$\\alpha$"),frame=FALSE)) +  tm_layout(legend.position=c("right","top"),legend.height = 12.5,legend.text.size = legend_text_size,legend.title.size=legend_title_size,legend.reverse=TRUE,frame=FALSE,legend.show=(i == length(unique(est_all_sf$tau)))) + tm_title(text=title_map) 
+  pb[[i]] <- tm_shape(estsf) + tm_dots(fill="b",fill.scale = tm_scale_continuous(limits=limsb,values="brewer.blues",value.na=misscol,label.na = "Conditioning\n site"),size=point_size, fill.legend = tm_legend(title=TeX("$\\beta$"),frame=FALSE)) +  tm_layout(legend.position=c("right","top"),legend.height = 12.5,legend.text.size = legend_text_size,legend.title.size=legend_title_size,legend.reverse=TRUE,frame=FALSE,legend.show=(i == length(unique(est_all_sf$tau)))) + tm_title(text=title_map) 
   
 }
 pall <- tmap_arrange(pa[[1]],pa[[2]],pa[[3]],pa[[4]],pa[[5]],pa[[6]],pa[[7]],pb[[1]],pb[[2]],pb[[3]],pb[[4]],pb[[5]],pb[[6]],pb[[7]],ncol=7)
-plot_name <- "alpha_beta_keef_temporal_Birmingham"
+plot_name <- paste0("alpha_beta_keef_temporal_Birmingham",site_plot_name,"_selected")
 tmap_save(pall,filename=paste0(folder_name,plot_name,".png"),height=12,width=18)
 tmap_save(pall,filename=paste0(folder_name,plot_name,".pdf"),height=12,width=18)
 
@@ -451,12 +448,12 @@ for (i in 1:length(sites_selection)) {
   alpha_max <- tmp4 %>% dplyr::filter(cond_site %in% sites_selection[i]) %>% pull(alpha_max)
   tau_max <- tmp4 %>% dplyr::filter(cond_site %in% sites_selection[i]) %>% pull(tau_max)
   estsf <- cbind(xyUK20_sf, data.frame("alpha_max"=alpha_max,"tau_max"=tau_max))
-  palpha_max[[i]] <- tm_shape(estsf) + tm_dots(fill="alpha_max",fill.scale = tm_scale_continuous(limits=limsb,values="viridis",value.na=misscol,label.na = "Conditioning\n site"),size=point_size, fill.legend = tm_legend(title=TeX("$\\alpha$"))) +  tm_layout(legend.position=c("right","top"),legend.height = 12,legend.text.size = legend_text_size,legend.title.size=legend_title_size,legend.reverse=TRUE,frame=FALSE,legend.show=(i == length(sites_selection))) + tm_title(text=title_map) 
-  ptau_max[[i]] <- tm_shape(estsf) + tm_dots(fill="tau_max",fill.scale = tm_scale_ordinal(values="-brewer.rd_bu",labels=levels(tmp4$tau),value.na=misscol,label.na = "Conditioning\n site"),size=point_size, fill.legend = tm_legend(title=TeX("$\\tau$"))) +  tm_layout(legend.position=c("right","top"),legend.height = 12,legend.text.size = legend_text_size,legend.title.size=legend_title_size,legend.reverse=TRUE,frame=FALSE,legend.show=(i == length(sites_selection))) + tm_title(text=title_map) 
+  palpha_max[[i]] <- tm_shape(estsf) + tm_dots(fill="alpha_max",fill.scale = tm_scale_continuous(limits=limsb,values="viridis",value.na=misscol,label.na = "Conditioning\n site"),size=point_size, fill.legend = tm_legend(title=TeX("$\\alpha$"),frame=FALSE)) +  tm_layout(legend.position=c("right","top"),legend.height = 12.5,legend.text.size = legend_text_size,legend.title.size=legend_title_size,legend.reverse=TRUE,frame=FALSE,legend.show=(i == length(sites_selection))) + tm_title(text=title_map) 
+  ptau_max[[i]] <- tm_shape(estsf) + tm_dots(fill="tau_max",fill.scale = tm_scale_ordinal(values="-brewer.rd_bu",labels=levels(tmp4$tau),value.na=misscol,label.na = "Conditioning\n site"),size=point_size, fill.legend = tm_legend(title=TeX("$\\tau$"),frame=FALSE)) +  tm_layout(legend.position=c("right","top"),legend.height = 12.5,legend.text.size = legend_text_size,legend.title.size=legend_title_size,legend.reverse=TRUE,frame=FALSE,legend.show=(i == length(sites_selection))) + tm_title(text=title_map) 
   
 }
 pall <- tmap_arrange(palpha_max[[1]],palpha_max[[2]],palpha_max[[3]],palpha_max[[4]],palpha_max[[5]],palpha_max[[6]],ptau_max[[1]],ptau_max[[2]],ptau_max[[3]],ptau_max[[4]],ptau_max[[5]],ptau_max[[6]],ncol=6)
-plot_name <- "alpha_max_tau_keef_temporal_selected_sites" # change for different site selection
+plot_name <- paste0("alpha_max_tau_keef_temporal",site_plot_name,"_selected_sites")
 tmap_save(pall,filename=paste0(folder_name,plot_name,".png"),height=12,width=16)
 tmap_save(pall,filename=paste0(folder_name,plot_name,".pdf"),height=12,width=16)
 
@@ -516,10 +513,10 @@ site_end <- (df_sites %>% dplyr::select(London))[3,1]
 uk_diag <- xyUK20_sf %>% mutate(siteID=as.numeric(1:nrow(xyUK20_sf)))
 sites_index_diagonal <- c(192,174,156,157,137,138,118,100) # first is Birmingham and last is London
 site_name_diagonal <- c("Birmingham", paste0("diagonal",1:(length(sites_index_diagonal)-2)),"London")
-spatial_par_est(data_Lap = data_mod_Lap,cond_sites = sites_index_diagonal,cond_site_names = site_name_diagonal,dayshift = c(-3:3),v=q,Ndays_season = 90,title = paste0("diagonal12sites_keef_temporal",q*100),keef=c(1,2),res_margin = "Normal")
+#spatial_par_est(data_Lap = data_mod_Lap,cond_sites = sites_index_diagonal,cond_site_names = site_name_diagonal,dayshift = c(-3:3),v=q,Ndays_season = 90,title = paste0("diagonal12sites_keef_temporal",q*100),keef=c(1,2),res_margin = "Normal")
 load("data_processed/N9000_sequential2_Normal_diagonal12sites_keef_temporal90.RData",verbose=TRUE) # temporary without keef constraints
-p <- tm_shape(est_all_sf) + tm_dots(fill="a",fill.scale = tm_scale_continuous(values="viridis",value.na=misscol,label.na = "Conditioning\n site"),size=point_size, fill.legend = tm_legend(title=TeX("$\\alpha$"),frame=FALSE,position = tm_pos_out("right", "center"))) +  tm_layout(legend.height = 12,legend.text.size = legend_text_size,legend.title.size=legend_title_size,legend.reverse=TRUE,frame=FALSE) +tm_facets_grid(rows="cond_site",columns="tau")
-plot_name <- "alpha_map_Birmingham_London_temporal" # change for different site selection
+p <- tm_shape(est_all_sf) + tm_dots(fill="a",fill.scale = tm_scale_continuous(values="viridis",value.na=misscol,label.na = "Conditioning\n site"),size=point_size, fill.legend = tm_legend(title=TeX("$\\alpha$"),frame=FALSE,position = tm_pos_out("right", "center"))) +  tm_layout(legend.height = 12.5,legend.text.size = legend_text_size,legend.title.size=legend_title_size,legend.reverse=TRUE,frame=FALSE) +tm_facets_grid(rows="cond_site",columns="tau")
+plot_name <- "alpha_map_Birmingham_London_temporal"
 tmap_save(p,filename=paste0(folder_name,plot_name,".png"),height=16,width=12)
 tmap_save(p,filename=paste0(folder_name,plot_name,".pdf"),height=16,width=12)
 
@@ -561,11 +558,11 @@ for (i in 1:length(sites_selection)) {
   
   # filter high values of delta
   estsf <- estsf |> dplyr::filter((deltal<limsdeltal[2] & deltau<limsdeltau[2]) |is.na(deltal) )
-  pmu[[i]] <- tm_shape(estsf) + tm_dots(fill="mu_agg",fill.scale = tm_scale_continuous(limits=limsmu,values="-brewer.rd_bu",value.na=misscol,label.na = "Conditioning\n site"),size=point_size, fill.legend = tm_legend(title=TeX("$\\mu$"))) +  tm_layout(legend.position=c("right","top"),legend.height = 12,legend.text.size = legend_text_size,legend.title.size=legend_title_size,legend.reverse=TRUE,frame=FALSE,legend.show=(i==6)) + tm_title(text=title_map) 
-  psigl[[i]] <- tm_shape(estsf) + tm_dots(fill="sigl",fill.scale = tm_scale_continuous(limits=limssigl,values="viridis",value.na=misscol,label.na = "Conditioning\n site"),size=point_size, fill.legend = tm_legend(title=TeX("$\\sigma_l$"))) +  tm_layout(legend.position=c("right","top"),legend.height = 12,legend.text.size = legend_text_size,legend.title.size=legend_title_size,legend.reverse=TRUE,frame=FALSE,legend.show=(i==6)) + tm_title(text=title_map) 
-  psigu[[i]] <- tm_shape(estsf) + tm_dots(fill="sigu",fill.scale = tm_scale_continuous(limits=limssigu,values="viridis",value.na=misscol,label.na = "Conditioning\n site"),size=point_size, fill.legend = tm_legend(title=TeX("$\\sigma_u$"))) +  tm_layout(legend.position=c("right","top"),legend.height = 12,legend.text.size = legend_text_size,legend.title.size=legend_title_size,legend.reverse=TRUE,frame=FALSE,legend.show=(i==6)) + tm_title(text=title_map) 
-  pdeltal[[i]] <- tm_shape(estsf) + tm_dots(fill="deltal",fill.scale = tm_scale_continuous(limits=limsdeltal,values="viridis",value.na=misscol,label.na = "Conditioning\n site"),size=point_size, fill.legend = tm_legend(title=TeX("$\\delta_l$"))) +  tm_layout(legend.position=c("right","top"),legend.height = 12,legend.text.size = legend_text_size,legend.title.size=legend_title_size,legend.reverse=TRUE,frame=FALSE,legend.show=(i==6)) + tm_title(text=title_map) 
-  pdeltau[[i]] <- tm_shape(estsf) + tm_dots(fill="deltau",fill.scale = tm_scale_continuous(limits=limsdeltau,values="viridis",value.na=misscol,label.na = "Conditioning\n site"),size=point_size, fill.legend = tm_legend(title=TeX("$\\delta_u$"))) +  tm_layout(legend.position=c("right","top"),legend.height = 12,legend.text.size = legend_text_size,legend.title.size=legend_title_size,legend.reverse=TRUE,frame=FALSE,legend.show=(i==6)) + tm_title(text=title_map) 
+  pmu[[i]] <- tm_shape(estsf) + tm_dots(fill="mu_agg",fill.scale = tm_scale_continuous(limits=limsmu,values="-brewer.rd_bu",value.na=misscol,label.na = "Conditioning\n site"),size=point_size, fill.legend = tm_legend(title=TeX("$\\mu$"),frame=FALSE)) +  tm_layout(legend.position=c("right","top"),legend.height = 12.5,legend.text.size = legend_text_size,legend.title.size=legend_title_size,legend.reverse=TRUE,frame=FALSE,legend.show=(i==6)) + tm_title(text=title_map) 
+  psigl[[i]] <- tm_shape(estsf) + tm_dots(fill="sigl",fill.scale = tm_scale_continuous(limits=limssigl,values="viridis",value.na=misscol,label.na = "Conditioning\n site"),size=point_size, fill.legend = tm_legend(title=TeX("$\\sigma_l$"),frame=FALSE)) +  tm_layout(legend.position=c("right","top"),legend.height = 12.5,legend.text.size = legend_text_size,legend.title.size=legend_title_size,legend.reverse=TRUE,frame=FALSE,legend.show=(i==6)) + tm_title(text=title_map) 
+  psigu[[i]] <- tm_shape(estsf) + tm_dots(fill="sigu",fill.scale = tm_scale_continuous(limits=limssigu,values="viridis",value.na=misscol,label.na = "Conditioning\n site"),size=point_size, fill.legend = tm_legend(title=TeX("$\\sigma_u$"),frame=FALSE)) +  tm_layout(legend.position=c("right","top"),legend.height = 12.5,legend.text.size = legend_text_size,legend.title.size=legend_title_size,legend.reverse=TRUE,frame=FALSE,legend.show=(i==6)) + tm_title(text=title_map) 
+  pdeltal[[i]] <- tm_shape(estsf) + tm_dots(fill="deltal",fill.scale = tm_scale_continuous(limits=limsdeltal,values="viridis",value.na=misscol,label.na = "Conditioning\n site"),size=point_size, fill.legend = tm_legend(title=TeX("$\\delta_l$"),frame=FALSE)) +  tm_layout(legend.position=c("right","top"),legend.height = 12.5,legend.text.size = legend_text_size,legend.title.size=legend_title_size,legend.reverse=TRUE,frame=FALSE,legend.show=(i==6)) + tm_title(text=title_map) 
+  pdeltau[[i]] <- tm_shape(estsf) + tm_dots(fill="deltau",fill.scale = tm_scale_continuous(limits=limsdeltau,values="viridis",value.na=misscol,label.na = "Conditioning\n site"),size=point_size, fill.legend = tm_legend(title=TeX("$\\delta_u$"),frame=FALSE)) +  tm_layout(legend.position=c("right","top"),legend.height = 12.5,legend.text.size = legend_text_size,legend.title.size=legend_title_size,legend.reverse=TRUE,frame=FALSE,legend.show=(i==6)) + tm_title(text=title_map) 
 
 }
 pall <- tmap_arrange(pmu[[1]],pmu[[2]],pmu[[3]],pmu[[4]],pmu[[5]],pmu[[6]],
@@ -588,6 +585,9 @@ for (i in 1:12) {
   deltal[i] <- result[[i]]$deltal_ite[1]
   deltau[i] <- result[[i]]$deltau_ite[1]
 }
+# save constants
+deltal_con <- mean(deltal)
+deltau_con <- mean(deltau)
 load("data_processed/spatial_helper.RData", verbose = TRUE)
 df_sites <- df_sites[,1:12]
 deltaldf <- cbind(data.frame(value=deltal),as.data.frame(t(df_sites))) %>% mutate(parameter="deltal")
@@ -608,13 +608,12 @@ uk_diag$deltal[sites_index] <- deltal
 uk_diag$deltau[sites_index] <- deltau
 legend_text_size <- 0.72
 limsdelta <- c(1,2.1)
-t1 <- tm_shape(uk_diag) + tm_dots("deltal",size=0.5,fill.scale = tm_scale_continuous(label.na="",values="brewer.blues",limits=limsdelta),fill.legend = tm_legend(title=TeX("$\\delta_l$"),frame=FALSE) ) +  tm_layout(legend.position=c("right","top"),legend.height = 12,legend.text.size = legend_text_size,legend.title.size=legend_title_size,legend.reverse=FALSE,legend.show=TRUE,frame=FALSE) + tm_title(text="12 conditioning sites") 
-t2 <- tm_shape(uk_diag) + tm_dots("deltau",size=0.5,fill.scale = tm_scale_continuous(label.na="",values="brewer.blues",limits=limsdelta),fill.legend = tm_legend(title=TeX("$\\delta_u$"),frame=FALSE) ) +  tm_layout(legend.position=c("right","top"),legend.height = 12,legend.text.size = legend_text_size,legend.title.size=legend_title_size,legend.reverse=FALSE,legend.show=TRUE,frame=FALSE) + tm_title(text="12 conditioning sites") 
+t1 <- tm_shape(uk_diag) + tm_dots("deltal",size=0.5,fill.scale = tm_scale_continuous(label.na="",values="brewer.blues",limits=limsdelta),fill.legend = tm_legend(title=TeX("$\\delta_l$"),frame=FALSE) ) +  tm_layout(legend.position=c("right","top"),legend.height = 12.5,legend.text.size = legend_text_size,legend.title.size=legend_title_size,legend.reverse=FALSE,legend.show=TRUE,frame=FALSE) + tm_title(text="12 conditioning sites") 
+t2 <- tm_shape(uk_diag) + tm_dots("deltau",size=0.5,fill.scale = tm_scale_continuous(label.na="",values="brewer.blues",limits=limsdelta),fill.legend = tm_legend(title=TeX("$\\delta_u$"),frame=FALSE) ) +  tm_layout(legend.position=c("right","top"),legend.height = 12.5,legend.text.size = legend_text_size,legend.title.size=legend_title_size,legend.reverse=FALSE,legend.show=TRUE,frame=FALSE) + tm_title(text="12 conditioning sites") 
 
 plot_name <- "all_deltas_12_sites"
-tmap_save(tmap_arrange(t1,t2,ncol=2),filename=paste0(folder_name,plot_name,".png"),height=6,width=8)
-tmap_save(tmap_arrange(t1,t2,ncol=3),filename=paste0(folder_name,plot_name,".pdf"),height=6,width=8)
-
+tmap_save(tmap_arrange(t1,t2,ncol=2),filename=paste0(folder_name,plot_name,".png"),height=6,width=6)
+tmap_save(tmap_arrange(t1,t2,ncol=2),filename=paste0(folder_name,plot_name,".pdf"),height=6,width=6)
 
 # load estimates for Birmingham to Cromer transect
 load("data_processed/iterative_delta_estimates_Birmingham_Cromer_diagonal.RData",verbose=TRUE)
@@ -638,10 +637,10 @@ t1 <- tm_shape(uk_diag) + tm_dots("deltal",size=0.5,fill.scale = tm_scale_contin
 t2 <- tm_shape(uk_diag) + tm_dots("deltau",size=0.5,fill.scale = tm_scale_continuous(label.na="",values="brewer.blues",limits=limsdelta),fill.legend = tm_legend(title=TeX("$\\delta_u$"),frame=FALSE) ) +  tm_layout(legend.position=c("right","top"),legend.height = 12,legend.text.size = legend_text_size,legend.title.size=legend_title_size,legend.reverse=FALSE,legend.show=TRUE,frame=FALSE) + tm_title(text="Birmingham to Cromer transect") 
 
 plot_name <- "all_deltas_Birmingham_Cromer"
-tmap_save(tmap_arrange(t1,t2,ncol=2),filename=paste0(folder_name,plot_name,".png"),height=6,width=8)
-tmap_save(tmap_arrange(t1,t2,ncol=3),filename=paste0(folder_name,plot_name,".pdf"),height=6,width=8)
+tmap_save(tmap_arrange(t1,t2,ncol=2),filename=paste0(folder_name,plot_name,".png"),height=6,width=6)
+tmap_save(tmap_arrange(t1,t2,ncol=2),filename=paste0(folder_name,plot_name,".pdf"),height=6,width=6)
 
-# add a map of mu sigmal and sigmau for Birmingham ----------------------------
+# add a map of mu, sigmal and sigmau for Birmingham ----------------------------
 load("data_processed/N9000_sequential2_AGG_all12sites_keef90.RData",verbose=TRUE) # temporary without keef constraints
 est_all_sf <- est_all_sf %>% dplyr::filter(cond_site %in% names(df_sites)) |> arrange(cond_site) 
 tmp1 <- est_all_sf %>% dplyr::filter(cond_site %in% "Birmingham") |> arrange(cond_site)
@@ -651,18 +650,87 @@ limsmu <- c(min(tmp2$mu_agg,na.rm = TRUE),max(tmp2$mu_agg,na.rm = TRUE))
 limssig <- c(min(tmp2$sigl,tmp2$sigu,na.rm = TRUE),max(tmp2$sigl,tmp2$sigu,na.rm = TRUE))
 estsf <- tmp2
 title_map <- ""
-pmu[[1]] <- tm_shape(estsf) + tm_dots(fill="mu_agg",fill.scale = tm_scale_continuous(limits=limsmu,values="-brewer.rd_bu",value.na=misscol,label.na = "Conditioning\n site"),size=point_size, fill.legend = tm_legend(title=TeX("$\\mu$"))) +  tm_layout(legend.position=c("right","top"),legend.height = 12,legend.text.size = legend_text_size,legend.title.size=legend_title_size,legend.reverse=TRUE,frame=FALSE,legend.show=FALSE) + tm_title(text=title_map) 
-pmu[[2]] <- tm_shape(estsf) + tm_dots(fill="mu1",fill.scale = tm_scale_continuous(limits=limsmu,values="-brewer.rd_bu",value.na=misscol,label.na = "Conditioning\n site"),size=point_size, fill.legend = tm_legend(title=TeX("$\\mu$"))) +  tm_layout(legend.position=c("right","top"),legend.height = 12,legend.text.size = legend_text_size,legend.title.size=legend_title_size,legend.reverse=TRUE,frame=FALSE,legend.show=TRUE) + tm_title(text=title_map) 
-psigl[[1]] <- tm_shape(estsf) + tm_dots(fill="sigl",fill.scale = tm_scale_continuous(limits=limssig,values="viridis",value.na=misscol,label.na = "Conditioning\n site"),size=point_size, fill.legend = tm_legend(title=TeX("$\\sigma_l$"))) +  tm_layout(legend.position=c("right","top"),legend.height = 12,legend.text.size = legend_text_size,legend.title.size=legend_title_size,legend.reverse=TRUE,frame=FALSE,legend.show=FALSE) + tm_title(text=title_map) 
-psigl[[2]] <- tm_shape(estsf) + tm_dots(fill="sigl1",fill.scale = tm_scale_continuous(limits=limssig,values="viridis",value.na=misscol,label.na = "Conditioning\n site"),size=point_size, fill.legend = tm_legend(title=TeX("$\\sigma_l$"))) +  tm_layout(legend.position=c("right","top"),legend.height = 12,legend.text.size = legend_text_size,legend.title.size=legend_title_size,legend.reverse=TRUE,frame=FALSE,legend.show=TRUE) + tm_title(text=title_map) 
-psigu[[1]] <- tm_shape(estsf) + tm_dots(fill="sigu",fill.scale = tm_scale_continuous(limits=limssig,values="viridis",value.na=misscol,label.na = "Conditioning\n site"),size=point_size, fill.legend = tm_legend(title=TeX("$\\sigma_u$"))) +  tm_layout(legend.position=c("right","top"),legend.height = 12,legend.text.size = legend_text_size,legend.title.size=legend_title_size,legend.reverse=TRUE,frame=FALSE,legend.show=FALSE) + tm_title(text=title_map) 
-psigu[[2]] <- tm_shape(estsf) + tm_dots(fill="sigu1",fill.scale = tm_scale_continuous(limits=limssig,values="viridis",value.na=misscol,label.na = "Conditioning\n site"),size=point_size, fill.legend = tm_legend(title=TeX("$\\sigma_u$"))) +  tm_layout(legend.position=c("right","top"),legend.height = 12,legend.text.size = legend_text_size,legend.title.size=legend_title_size,legend.reverse=TRUE,frame=FALSE,legend.show=TRUE) + tm_title(text=title_map) 
+pmu[[1]] <- tm_shape(estsf) + tm_dots(fill="mu_agg",fill.scale = tm_scale_continuous(limits=limsmu,values="-brewer.rd_bu",value.na=misscol,label.na = "Conditioning\n site"),size=point_size, fill.legend = tm_legend(title=TeX("$\\mu$"),frame=FALSE)) +  tm_layout(legend.position=c("right","top"),legend.height = 12.5,legend.text.size = legend_text_size,legend.title.size=legend_title_size,legend.reverse=TRUE,frame=FALSE,legend.show=FALSE) + tm_title(text=title_map) 
+pmu[[2]] <- tm_shape(estsf) + tm_dots(fill="mu1",fill.scale = tm_scale_continuous(limits=limsmu,values="-brewer.rd_bu",value.na=misscol,label.na = "Conditioning\n site"),size=point_size, fill.legend = tm_legend(title=TeX("$\\mu$"),frame=FALSE)) +  tm_layout(legend.position=c("right","top"),legend.height = 12.5,legend.text.size = legend_text_size,legend.title.size=legend_title_size,legend.reverse=TRUE,frame=FALSE,legend.show=TRUE) + tm_title(text=title_map) 
+psigl[[1]] <- tm_shape(estsf) + tm_dots(fill="sigl",fill.scale = tm_scale_continuous(limits=limssig,values="viridis",value.na=misscol,label.na = "Conditioning\n site"),size=point_size, fill.legend = tm_legend(title=TeX("$\\sigma_l$"),frame=FALSE)) +  tm_layout(legend.position=c("right","top"),legend.height = 12.5,legend.text.size = legend_text_size,legend.title.size=legend_title_size,legend.reverse=TRUE,frame=FALSE,legend.show=FALSE) + tm_title(text=title_map) 
+psigl[[2]] <- tm_shape(estsf) + tm_dots(fill="sigl1",fill.scale = tm_scale_continuous(limits=limssig,values="viridis",value.na=misscol,label.na = "Conditioning\n site"),size=point_size, fill.legend = tm_legend(title=TeX("$\\sigma_l$"),frame=FALSE)) +  tm_layout(legend.position=c("right","top"),legend.height = 12.5,legend.text.size = legend_text_size,legend.title.size=legend_title_size,legend.reverse=TRUE,frame=FALSE,legend.show=TRUE) + tm_title(text=title_map) 
+psigu[[1]] <- tm_shape(estsf) + tm_dots(fill="sigu",fill.scale = tm_scale_continuous(limits=limssig,values="viridis",value.na=misscol,label.na = "Conditioning\n site"),size=point_size, fill.legend = tm_legend(title=TeX("$\\sigma_u$"),frame=FALSE)) +  tm_layout(legend.position=c("right","top"),legend.height = 12.5,legend.text.size = legend_text_size,legend.title.size=legend_title_size,legend.reverse=TRUE,frame=FALSE,legend.show=FALSE) + tm_title(text=title_map) 
+psigu[[2]] <- tm_shape(estsf) + tm_dots(fill="sigu1",fill.scale = tm_scale_continuous(limits=limssig,values="viridis",value.na=misscol,label.na = "Conditioning\n site"),size=point_size, fill.legend = tm_legend(title=TeX("$\\sigma_u$"),frame=FALSE)) +  tm_layout(legend.position=c("right","top"),legend.height = 12.5,legend.text.size = legend_text_size,legend.title.size=legend_title_size,legend.reverse=TRUE,frame=FALSE,legend.show=TRUE) + tm_title(text=title_map) 
 
 pall <- tmap_arrange(pmu[[1]],pmu[[2]],
                      psigl[[1]],psigl[[2]],
                      psigu[[1]],psigu[[2]],
                      ncol=6)
-plot_name <- paste0("AGG_separate_iterative_delta_Birmingham") # change for different site selection
-tmap_save(pall,filename=paste0(folder_name,plot_name,".png"),height=6,width=18)
-tmap_save(pall,filename=paste0(folder_name,plot_name,".pdf"),height=6,width=18)
+plot_name <- paste0("AGG_separate_iterative_delta_Birmingham")
+tmap_save(pall,filename=paste0(folder_name,plot_name,".png"),height=6,width=16)
+tmap_save(pall,filename=paste0(folder_name,plot_name,".pdf"),height=6,width=16)
+
+# 6.3 plot sigmas against distance obtained in 6.2 -----------------------------
+c12_trans <- c(
+  "#C11432", "#B92135", "#B02F37", "#A83C3A", "#A0493D", "#98563F", "#8F6442", "#877144", "#7F7E47", "#778B4A", "#6E994C",
+  "#66A64F"
+)
+
+c3_trans <- c12_trans[c(1,6,12)]
+
+get_cond_site_distance <- function(i, grid = xyUK20_sf,sites=df_sites) {
+  cond_site_index <- get_site_index(i)
+  dist_cond_site <- as.numeric(unlist(st_distance(grid[cond_site_index,],grid)%>%
+                                        units::set_units(km)))
+  return(dist_cond_site)
+}
+dij <- unlist(lapply(1:ncol(df_sites),FUN=get_cond_site_distance))
+est_all_sf <- est_all_sf %>% dplyr::filter(cond_site %in% names(df_sites)) |> arrange(cond_site) %>% mutate("dij"=dij)
+tmp1 <- est_all_sf %>% dplyr::filter(cond_site %in% sites_selection) |> arrange(cond_site)
+
+tmp2 <- data.frame("a"=tmp1$a,"cond_site"=tmp1$cond_site,"b"=tmp1$b,"b_keef"=tmp$b_keef,"dij"=tmp1$dij)
+point_size <- 0.3
+# split by two sets of three
+p1 <- ggplot(tmp2 |> dplyr::filter(cond_site %in% sites_selection[1:3])) + geom_point(aes(x=dij,y=a,col=cond_site),size=point_size) + labs(x="Distance from conditioning site [km]",y=TeX("$\\alpha$"),col=c("Conditioning site")) + scale_color_manual(values=c13[1:ncol(df_sites)][names(df_sites) %in% sites_selection[1:3]])
+p2 <- ggplot(tmp2|> dplyr::filter(cond_site %in% sites_selection[4:6])) + geom_point(aes(x=dij,y=a,col=cond_site),size=point_size) + labs(x="Distance from conditioning site [km]",y=TeX("$\\alpha$"),col=c("Conditioning site")) + scale_color_manual(values=c13[1:ncol(df_sites)][names(df_sites) %in% sites_selection[4:6]])
+margin = theme(plot.margin = unit(c(0.5,1,0.5,0.5), "cm"))
+p3 <- grid.arrange(grobs = lapply(list(p1,p2), "+", margin),ncol=2)
+p4 <- ggplot(tmp2 |> dplyr::filter(cond_site %in% sites_selection[1:3])) + geom_point(aes(x=dij,y=b,col=cond_site),size=point_size) + labs(x="Distance from conditioning site [km]",y=TeX("$\\beta$"),col=c("Conditioning site")) + scale_color_manual(values=c13[1:ncol(df_sites)][names(df_sites) %in% sites_selection[1:3]]) + ylim(c(0,1))
+p5 <- ggplot(tmp2 |> dplyr::filter(cond_site %in% sites_selection[4:6])) + geom_point(aes(x=dij,y=b,col=cond_site),size=point_size) + labs(x="Distance from conditioning site [km]",y=TeX("$\\beta$"),col=c("Conditioning site")) + scale_color_manual(values=c13[1:ncol(df_sites)][names(df_sites) %in% sites_selection[4:6]]) + ylim(c(0,1))
+p6 <- grid.arrange(grobs = lapply(list(p4,p5), "+", margin),ncol=2)
+plot_name <- paste0("alpha_scatterplot",site_plot_name,"_selected_sites")
+ggsave(p3,filename=paste0(folder_name,plot_name,".png"),width=13,height=4)
+ggsave(p3,filename=paste0(folder_name,plot_name,".pdf"),width=13,height=4)
+plot_name <- paste0("beta_scatterplot",site_plot_name,"_selected_sites")
+ggsave(p6,filename=paste0(folder_name,plot_name,".png"),width=13,height=4)
+ggsave(p6,filename=paste0(folder_name,plot_name,".pdf"),width=13,height=4)
+
+site_start <- (df_sites %>% dplyr::select(Birmingham))[3,1]
+site_end <- (df_sites %>% dplyr::select(Cromer))[3,1]
+uk_diag <- xyUK20_sf %>% mutate(siteID=as.numeric(1:nrow(xyUK20_sf)))
+sites_index_diagonal <- c(192,193,194,195,196,197,218,219,220,221,242,263) # first is Birmingham and last is Cromer
+site_name_diagonal <- c("Birmingham", paste0("diagonal",1:(length(sites_index_diagonal)-2)),"Cromer")
+get_sigma_distance <- function(i, grid = xyUK20_sf,site_names=site_name_diagonal,tmp = result, cond_site_index = sites_index_diagonal) {
+  sigu <- tmp[[i]]$sigl_ite
+  dist_cond_site <- as.numeric(unlist(st_distance(grid[cond_site_index[i],],grid) %>%
+                                        units::set_units(km)))
+  sigud <- data.frame(sigu=sigu,dist=dist_cond_site) 
+  return(sigud %>% mutate(cond_site = site_name_diagonal[i]))
+}
+tmp_sigl <- do.call(rbind,lapply(1:length(site_name_diagonal),FUN=get_sigma_distance)) %>% mutate(cond_site=factor(cond_site,levels=site_name_diagonal))
+
+get_sigma_distance <- function(i, grid = xyUK20_sf,site_names=site_name_diagonal,tmp = result, cond_site_index = sites_index_diagonal) {
+  sigu <- tmp[[i]]$sigu_ite
+  dist_cond_site <- as.numeric(unlist(st_distance(grid[cond_site_index[i],],grid) %>%
+                      units::set_units(km)))
+  sigud <- data.frame(sigu=sigu,dist=dist_cond_site) 
+  return(sigud %>% mutate(cond_site = site_name_diagonal[i]))
+}
+tmp_sigu <- do.call(rbind,lapply(1:length(site_name_diagonal),FUN=get_sigma_distance)) %>% mutate(cond_site=factor(cond_site,levels=site_name_diagonal))
+# plot sigmau from iterative delta approach for selected sites 
+sites_selection <- c("Birmingham","diagonal5","Cromer")
+p1 <- ggplot(tmp_sigl |> dplyr::filter(cond_site %in% sites_selection)) + geom_point(aes(x=dist,y=sigu,col=cond_site),size=point_size) + labs(x="Distance from conditioning site [km]",y=TeX("$\\sigma_l$"),col=c("Conditioning site")) + scale_color_manual(values=c3_trans)
+p2 <- ggplot(tmp_sigu |> dplyr::filter(cond_site %in% sites_selection)) + geom_point(aes(x=dist,y=sigu,col=cond_site),size=point_size) + labs(x="Distance from conditioning site [km]",y=TeX("$\\sigma_u$"),col=c("Conditioning site")) + scale_color_manual(values=c3_trans)
+p3 <- grid.arrange(grobs = lapply(list(p1,p2), "+", margin),ncol=2)
+plot_name <- paste0("separate_sigmas_fixed_deltas_selected_sites")
+ggsave(p3,filename=paste0(folder_name,plot_name,".png"),width=13,height=4)
+ggsave(p3,filename=paste0(folder_name,plot_name,".pdf"),width=13,height=4)
+
+#p <- ggplot(tmp_sigu) + geom_point(aes(y=sigu,x=dist,col=cond_site)) + scale_color_manual(values = c12) + xlab("Distance [m]") + ylab(TeX("$\\sigma_u$")) + theme(legend.position=c("inside"),legend.position.inside = c(0.8,0.3))
+#ggsave(p,filename=paste0("../Documents/Birmingham_Cromer_diagonal/sigu_distance_all.png"),width=10,height=7) 
 
