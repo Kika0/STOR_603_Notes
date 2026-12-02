@@ -723,14 +723,72 @@ get_sigma_distance <- function(i, grid = xyUK20_sf,site_names=site_name_diagonal
 }
 tmp_sigu <- do.call(rbind,lapply(1:length(site_name_diagonal),FUN=get_sigma_distance)) %>% mutate(cond_site=factor(cond_site,levels=site_name_diagonal))
 # plot sigmau from iterative delta approach for selected sites 
+ylim <- c(0,max(tmp_sigl$sigu,tmp_sigu$sigu,na.rm = TRUE))
 sites_selection <- c("Birmingham","diagonal5","Cromer")
-p1 <- ggplot(tmp_sigl |> dplyr::filter(cond_site %in% sites_selection)) + geom_point(aes(x=dist,y=sigu,col=cond_site),size=point_size) + labs(x="Distance from conditioning site [km]",y=TeX("$\\sigma_l$"),col=c("Conditioning site")) + scale_color_manual(values=c3_trans)
-p2 <- ggplot(tmp_sigu |> dplyr::filter(cond_site %in% sites_selection)) + geom_point(aes(x=dist,y=sigu,col=cond_site),size=point_size) + labs(x="Distance from conditioning site [km]",y=TeX("$\\sigma_u$"),col=c("Conditioning site")) + scale_color_manual(values=c3_trans)
+p1 <- ggplot(tmp_sigl |> dplyr::filter(cond_site %in% sites_selection)) + geom_point(aes(x=dist,y=sigu,col=cond_site),size=point_size) + labs(x="Distance from conditioning site [km]",y=TeX("$\\sigma_l$"),col=c("Conditioning site")) + scale_color_manual(values=c3_trans) + ylim(ylim)
+p2 <- ggplot(tmp_sigu |> dplyr::filter(cond_site %in% sites_selection)) + geom_point(aes(x=dist,y=sigu,col=cond_site),size=point_size) + labs(x="Distance from conditioning site [km]",y=TeX("$\\sigma_u$"),col=c("Conditioning site")) + scale_color_manual(values=c3_trans) +ylim(ylim)
 p3 <- grid.arrange(grobs = lapply(list(p1,p2), "+", margin),ncol=2)
 plot_name <- paste0("separate_sigmas_fixed_deltas_selected_sites")
 ggsave(p3,filename=paste0(folder_name,plot_name,".png"),width=13,height=4)
 ggsave(p3,filename=paste0(folder_name,plot_name,".pdf"),width=13,height=4)
 
-#p <- ggplot(tmp_sigu) + geom_point(aes(y=sigu,x=dist,col=cond_site)) + scale_color_manual(values = c12) + xlab("Distance [m]") + ylab(TeX("$\\sigma_u$")) + theme(legend.position=c("inside"),legend.position.inside = c(0.8,0.3))
-#ggsave(p,filename=paste0("../Documents/Birmingham_Cromer_diagonal/sigu_distance_all.png"),width=10,height=7) 
+# plot parametric sigl and sigu estimates
+load("data_processed/iterative_sigmau_estimates_Birmingham_Cromer_diagonal.RData")
+get_sigma_distance <- function(i, grid = xyUK20_sf,site_names=site_name_diagonal,tmp = result, cond_site_index = sites_index_diagonal) {
+  sigu <- tmp[[i]]$sigu_ite_sigu
+  dist_cond_site <- as.numeric(unlist(st_distance(grid[cond_site_index[i],],grid) %>%
+                                        units::set_units(km)))
+  sigud <- data.frame(sigu=sigu,dist=dist_cond_site) 
+  return(sigud %>% mutate(cond_site = site_name_diagonal[i]))
+}
+tmp_sigu <- do.call(rbind,lapply(1:length(site_name_diagonal),FUN=get_sigma_distance)) %>% mutate(cond_site=factor(cond_site,levels=site_name_diagonal))
+
+load("data_processed/iterative_sigmal_estimates_Birmingham_Cromer_diagonal.RData")
+get_sigma_distance <- function(i, grid = xyUK20_sf,site_names=site_name_diagonal,tmp = result, cond_site_index = sites_index_diagonal) {
+  sigu <- tmp[[i]]$sigl_ite_sigl
+  dist_cond_site <- as.numeric(unlist(st_distance(grid[cond_site_index[i],],grid) %>%
+                                        units::set_units(km)))
+  sigud <- data.frame(sigu=sigu,dist=dist_cond_site) 
+  return(sigud %>% mutate(cond_site = site_name_diagonal[i]))
+}
+tmp_sigl <- do.call(rbind,lapply(1:length(site_name_diagonal),FUN=get_sigma_distance)) %>% mutate(cond_site=factor(cond_site,levels=site_name_diagonal))
+ylim <- c(0,max(tmp_sigl$sigu,tmp_sigu$sigu,na.rm = TRUE))
+p1 <- ggplot(tmp_sigu) + geom_point(aes(y=sigu,x=dist,col=cond_site)) + scale_color_manual(values = c12_trans,) + labs(x="Distance from conditioning site [km]", y=TeX("$\\sigma_u$"),col=c("Conditioning site")) + theme(legend.position=c("inside"),legend.position.inside = c(0.8,0.45)) + ylim(ylim)
+plot_name <- "sigmau_distance_all_sites_fixed_delta"
+ggsave(p1,filename=paste0(folder_name,plot_name,".png"),width=10,height=6)
+ggsave(p1,filename=paste0(folder_name,plot_name,".pdf"),width=10,height=6)
+p2 <- ggplot(tmp_sigl) + geom_point(aes(y=sigu,x=dist,col=cond_site)) + scale_color_manual(values = c12_trans) + labs(x="Distance from conditioning site [km]", y=TeX("$\\sigma_l$"),col=c("Conditioning site")) + theme(legend.position=c("inside"),legend.position.inside = c(0.8,0.45)) + ylim(ylim)
+plot_name <- "sigmal_distance_all_sites_fixed_delta"
+ggsave(p2,filename=paste0(folder_name,plot_name,".png"),width=10,height=6)
+ggsave(p2,filename=paste0(folder_name,plot_name,".pdf"),width=10,height=6)
+# save also side by side
+p3 <- grid.arrange(p2 + theme(legend.position="none"),p1,ncol=2)
+plot_name <- "sigmas_distance_all_sites_fixed_delta"
+ggsave(p3,filename=paste0(folder_name,plot_name,".png"),width=13,height=5)
+ggsave(p3,filename=paste0(folder_name,plot_name,".pdf"),width=13,height=5)
+
+# plot deltas
+load("data_processed/iterative_sigmas_estimates_Birmingham_Cromer_diagonal.RData")
+# examine output
+phi1u <- sapply(1:length(sites_index_diagonal),FUN = function (i) as.numeric(st_drop_geometry( result[[i]][1,34])))
+phi2u <- sapply(1:length(sites_index_diagonal),FUN = function (i) as.numeric(st_drop_geometry( result[[i]][1,35])))
+phi1l <- sapply(1:length(sites_index_diagonal),FUN = function (i) as.numeric(st_drop_geometry( result[[i]][1,36])))
+phi2l <- sapply(1:length(sites_index_diagonal),FUN = function (i) as.numeric(st_drop_geometry( result[[i]][1,37])))
+uk_diag <- uk_diag %>% mutate(phi1u=NA,phi2u=NA,phi1l=NA,phi2l=NA)
+uk_diag$phi1u[sites_index_diagonal] <- phi1u
+uk_diag$phi2u[sites_index_diagonal] <- phi2u
+uk_diag$phi1l[sites_index_diagonal] <- phi1l
+uk_diag$phi2l[sites_index_diagonal] <- phi2l
+legend_text_size <- 0.72
+lims1 <- c(min(phi1u,phi1l),max(phi1u,phi1l))
+lims2 <- c(min(phi1u,phi1l),max(phi2u,phi2l))
+
+t1 <- tm_shape(uk_diag) + tm_dots("phi1l",size=0.5,fill.scale = tm_scale_continuous(label.na="",values="brewer.blues",limits=lims1),fill.legend = tm_legend(title=TeX("$\\phi^{(1)}_l$"),frame=FALSE) ) +  tm_layout(legend.position=c("right","top"),legend.height = 20,legend.text.size = legend_text_size,legend.title.size=legend_title_size,legend.reverse=FALSE,legend.show=TRUE,frame=FALSE) 
+t2 <- tm_shape(uk_diag) + tm_dots("phi2l",size=0.5,fill.scale = tm_scale_continuous(label.na="",values="brewer.blues",limits=lims2),fill.legend = tm_legend(title=TeX("$\\phi^{(2)}_l$"),frame=FALSE) ) +  tm_layout(legend.position=c("right","top"),legend.height = 20,legend.text.size = legend_text_size,legend.title.size=legend_title_size,legend.reverse=FALSE,legend.show=TRUE,frame=FALSE) 
+t3 <- tm_shape(uk_diag) + tm_dots("phi1u",size=0.5,fill.scale = tm_scale_continuous(label.na="",values="brewer.blues",limits=lims1),fill.legend = tm_legend(title=TeX("$\\phi^{(1)}_u$"),frame=FALSE) ) +  tm_layout(legend.position=c("right","top"),legend.height = 20,legend.text.size = legend_text_size,legend.title.size=legend_title_size,legend.reverse=FALSE,legend.show=TRUE,frame=FALSE) 
+t4 <- tm_shape(uk_diag) + tm_dots("phi2u",size=0.5,fill.scale = tm_scale_continuous(label.na="",values="brewer.blues",limits=lims2),fill.legend = tm_legend(title=TeX("$\\phi^{(2)}_u$"),frame=FALSE) ) +  tm_layout(legend.position=c("right","top"),legend.height = 20,legend.text.size = legend_text_size,legend.title.size=legend_title_size,legend.reverse=FALSE,legend.show=TRUE,frame=FALSE)  
+
+plot_name <- "all_phis_no_phi0_Birmingham_Cromer"
+tmap_save(tmap_arrange(t1,t2,t3,t4,ncol=4),filename=paste0(folder_name,plot_name,".png"),height=6,width=12)
+tmap_save(tmap_arrange(t1,t2,t3,t4,ncol=4),filename=paste0(folder_name,plot_name,".pdf"),height=6,width=12)
 
