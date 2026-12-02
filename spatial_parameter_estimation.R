@@ -631,6 +631,22 @@ iter_sigmas_site <- function(j,Nite=5,sites=df_sites,cond_site_names=NULL,grid=x
   return(tmpsf)
 }
 
+#' Function for Section 6.4 spatial chapter parameter estimation
+#'
+#' @param dataLap A dataframe of data on Laplace scale Y
+#' @param v A quantile threshold
+#' @param given An index of a conditioning variable
+#' @param cond_site_dist A vector of distance from the conditioning site
+#' @param parest_site A dataframe of initial A2GG estimates taken from Section 6.3 procedure
+#' @param Nite A numeric number of iterations
+#' @param show_ite Save also estimates of each iteration
+#' @param deltal An optional vector of deltal
+#' @param deltau An optional vector of deltau
+#'
+#' @returns
+#' @export
+#'
+#' @examples
 par_est_ite <- function(dataLap=data_Laplace,v=q,given=cond_site,cond_site_dist, parest_site = result[[1]],Nite=10, show_ite=FALSE,deltal=NULL,deltau=NULL)  {
   d <- (ncol(dataLap)-1)
   N <- nrow(dataLap)
