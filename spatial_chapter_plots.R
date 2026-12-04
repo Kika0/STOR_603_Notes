@@ -774,6 +774,8 @@ phi1u <- sapply(1:length(sites_index_diagonal),FUN = function (i) as.numeric(st_
 phi2u <- sapply(1:length(sites_index_diagonal),FUN = function (i) as.numeric(st_drop_geometry( result[[i]][1,35])))
 phi1l <- sapply(1:length(sites_index_diagonal),FUN = function (i) as.numeric(st_drop_geometry( result[[i]][1,36])))
 phi2l <- sapply(1:length(sites_index_diagonal),FUN = function (i) as.numeric(st_drop_geometry( result[[i]][1,37])))
+tmp1 <- data.frame(phi1l,phi2l,phi1u,phi2u)
+
 uk_diag <- uk_diag %>% mutate(phi1u=NA,phi2u=NA,phi1l=NA,phi2l=NA)
 uk_diag$phi1u[sites_index_diagonal] <- phi1u
 uk_diag$phi2u[sites_index_diagonal] <- phi2u
@@ -793,7 +795,17 @@ tmap_save(tmap_arrange(t1,t2,t3,t4,ncol=4),filename=paste0(folder_name,plot_name
 tmap_save(tmap_arrange(t1,t2,t3,t4,ncol=4),filename=paste0(folder_name,plot_name,".pdf"),height=6,width=12)
 
 # 6.4 repeat plot for sigu and sigl -------------------------------------------
-
+# load estimates
+load("data_processed/Birmingham_Cromer_abmu_iterative.RData",verbose=TRUE)
+# examine output
+phi1u <- sapply(1:length(sites_index_diagonal),FUN = function (i) as.numeric(st_drop_geometry( tmp_phis_deltas[[i]][[12]][1,6])))
+phi2u <- sapply(1:length(sites_index_diagonal),FUN = function (i) as.numeric(st_drop_geometry( tmp_phis_deltas[[i]][[12]][1,7])))
+phi1l <- sapply(1:length(sites_index_diagonal),FUN = function (i) as.numeric(st_drop_geometry( tmp_phis_deltas[[i]][[12]][1,8])))
+phi2l <- sapply(1:length(sites_index_diagonal),FUN = function (i) as.numeric(st_drop_geometry( tmp_phis_deltas[[i]][[12]][1,9])))
+tmp2 <- data.frame(phi1l,phi2l,phi1u,phi2u)
+tmp2
+tmp1
+tmp2-tmp1
 get_sigma_distance <- function(i, grid = xyUK20_sf,site_names=site_name_diagonal,tmp = tmp_phis_deltas,sig_which="sigu", cond_site_index = sites_index_diagonal) {
   sig <- tmp[[i]][[12]] %>% dplyr::select(contains(sig_which)) %>% pull()
   sig <- append(sig,NA,after=(cond_site_index[i]-1))
