@@ -47,7 +47,8 @@ Gen_orig1 <- rbind(Gen_Y11,Y_given1extreme %>% dplyr::select(Y1,Y2) %>% mutate(s
 tmp <- rbind(Gen_orig |> mutate("empdens"="a"),Gen_orig1 |> mutate("empdens"="b")) 
 p <- ggplot(tmp) + geom_point(aes(x=Y1,y=Y2,col=sim),alpha=0.3,size=0.1) + facet_wrap("empdens",labeller=as_labeller(c("a"="Empirical distribution","b"="Kernel smoothed distribution"))) +
   scale_color_manual(name = "",values = c("original_laplace"="black","model" = "#C11432"),labels = c("Observed","Simulated"))+ geom_point(data=Y_given1extreme,aes(x=Y1,y=Y2),size=0.3)+
-  labs(x=TeX("$Y_1$"),y=TeX("$Y_2$"),col="") + theme(aspect.ratio = 1)
+  labs(x=TeX("$Y_1$"),y=TeX("$Y_2$"),col="") + theme(aspect.ratio = 1) +
+  guides(color = guide_legend(override.aes = list(alpha = 1,size=0.2))) + geom_vline(xintercept=-log(2*(1-v)),linetype="dashed")
 plot_name <- "HT_simulation_illustration"
 ggsave(p,filename=paste0(folder_name,plot_name,".png"),width=10,height=4)
 ggsave(p,filename=paste0(folder_name,plot_name,".pdf"),width=10,height=4)
@@ -81,3 +82,58 @@ plot_name <- "A2GG_density_illustration"
 ggsave(p,filename=paste0(folder_name,plot_name,".png"),width=10,height=4)
 ggsave(p,filename=paste0(folder_name,plot_name,".pdf"),width=10,height=4)
 
+# 3. Illustration of limiting form for logistic distribution residuals ---------
+x <- seq(-10,5,length.out=500)
+thetas <- c(0.25,0.5,0.75)
+df1 <- df2 <- data.frame(matrix(nrow=0,ncol=3))
+names(df1) <- names(df2) <- c("G", "param","sim")
+
+N <- length(x)
+for (i in 1:length(thetas)) {
+  df1 <-   rbind(df1,data.frame("G"=G_laplace(z=x,a=thetas[i]),
+                              "param"=paste0(thetas[i]),
+                              "sim"=i))
+  df2 <-   rbind(df2,data.frame("G"=g_laplace(z=x,a=thetas[i]),
+                               "param"=paste0(thetas[i]),
+                               "sim"=i))
+}
+df1 <- df1 |> mutate(sim=factor(sim))
+df2 <- df2 |> mutate(sim=factor(sim))
+p1 <- ggplot(df1,aes(x=rep(x,3),y=G,color=sim) )+ geom_line(linewidth=1,alpha=0.7) + xlim(c(-10,5)) +
+  scale_color_manual(name="Parameter\nvalue",
+                     labels=c(TeX(paste0("$\\gamma=",thetas[1])),
+                              TeX(paste0("$\\gamma=",thetas[2])),
+                              TeX(paste0("$\\gamma=",thetas[3]))),
+                     values=c("#C11432","#66A64F","#009ADA"),guide="none") +
+  labs(x=TeX("$z$"),y=TeX("$G(z)$"))
+p2 <- ggplot(df2,aes(x=rep(x,3),y=G,color=sim) )+ geom_line(linewidth=1,alpha=0.7) + xlim(c(-10,5)) +
+  scale_color_manual(name="Parameter\nvalue",
+                     labels=c(TeX(paste0("$\\gamma=",thetas[1])),
+                              TeX(paste0("$\\gamma=",thetas[2])),
+                              TeX(paste0("$\\gamma=",thetas[3]))),
+                     values=c("#C11432","#66A64F","#009ADA")) +
+  labs(x=TeX("$z$"),y=TeX("$g(z)$"))
+plot_name <- "G_z_cdf_density"
+p <- grid.arrange(p1,p2,ncol=2)
+ggsave(p,filename=paste0(folder_name,plot_name,".png"),width=10,height=4)
+ggsave(p,filename=paste0(folder_name,plot_name,".pdf"),width=10,height=4)
+
+# 5. simulation study --------------------------------------------------------
+
+
+load("data_processed/paramest.rda",verbose=TRUE)
+pAIC <- ggplot(tmp) + geom_boxplot(aes(y=AIC,x=res,col=method)) + facet_wrap(~given,nrow=1) + scale_color_manual(values=c("Normal"="#070707","GenGaus"="#C11432","AGGdelta"="#009ADA","AGGsig"="#66A64F","AGG"="#FDD10A"),labels = c("Normal"="Gaussian","GenGaus"="Generalised Gaussian","AGgdelta"="AGGdelta","AGGsig"="AGG","AGG"=TeX("A$_2$GG"))) + labs(x="j",col="")
+plot_name <- "A2GG_AIC"
+ggsave(pAIC,filename=paste0(folder_name,plot_name,".png"),width=15,height=4)
+ggsave(pAIC,filename=paste0(folder_name,plot_name,".pdf"),width=15,height=4)
+
+tmpsum <- tmp %>% filter(given=="1") %>% mutate(ite=rep(1:100,each=20))%>% mutate(dependence=factor(abs(as.numeric(given)-as.numeric(res)))) %>% group_by(given,res,ite) %>% slice(which.min(AIC)) %>% group_by(method,dependence) %>% summarise(count=n()) %>% arrange(-count)
+
+tmp %>% filter(given=="1") %>% group_by(method) %>% summarise(sum=sum(AIC)) %>% arrange(sum)
+
+pAICcount <- ggplot(tmpsum) + geom_bar(aes(x=reorder(method,-count),y=count,fill=dependence),position="stack",stat="identity")+ scale_fill_manual(values=c("1"="#070707","2"="#C11432","3"="#009ADA","4"="#66A64F","5"="#FDD10A")) + scale_x_discrete(labels = c("Normal"="Gaussian","GenGaus"="Generalised Gaussian","AGgdelta"="AGGdelta","AGGsig"="AGG","AGG"=TeX("A$_2$GG"))) +
+  labs(x="Distribution for residual margins",y="Count",fill="Dependence\nlevel") 
+
+plot_name <- "A2GG_AICcount"
+ggsave(pAICcount,filename=paste0(folder_name,plot_name,".png"),width=8,height=4)
+ggsave(pAICcount,filename=paste0(folder_name,plot_name,".pdf"),width=8,height=4)
