@@ -118,12 +118,148 @@ p <- grid.arrange(p1,p2,ncol=2)
 ggsave(p,filename=paste0(folder_name,plot_name,".png"),width=10,height=4)
 ggsave(p,filename=paste0(folder_name,plot_name,".pdf"),width=10,height=4)
 
-# 5. simulation study --------------------------------------------------------
+# 5.1 simulation study ---------------------------------------------------------
+# set all parameters
+thetas <- data.frame("mu"=rep(0,12),"sigl"=c(rep(c(0.25,0.5,0.25),n=4)),"sigu"=c(rep(c(0.5,0.5,0.5),n=4)),
+                     "deltal"=c(rep(c(2,2,1.5),n=4)),"deltau"=c(rep(c(1,1,1.5),n=4)))
+thetas[7,c(2,3,4,5)] <- thetas[7,c(3,2,5,4)] # switch to avoid too heavy upper tail
+thetas[8,c(2,3,4,5)] <- thetas[8,c(3,2,5,4)] # switch to avoid too heavy upper tail
+thetas[c(7,8,9),1] <- -0.5
+#thetas[c(7,8),5] <- 2.5
+#thetas <- thetas*2
+# set parameter values
+Nsim <- 500
+v <- 0.99
+#ab <- c(0.5,0.25) # set alpha and beta
+ab <- data.frame("a"=rep(c(0.5,0.5,1,0),each=3),"b"=rep(c(0.5,0.25,0,0),each=3))
+p <- list()
+set.seed(1234)
+for (i in 1:nrow(thetas)) { 
+abpar <- as.numeric(ab[i,]) # set normin parameters
+Zpar <- as.numeric(thetas[i,]) # set A2GG residual parameters
+# simulate from HT model
+Y1_gen <- -log(2*(1-v)) + rexp(Nsim)
+Gen_Y1 <- data.frame(Y1=Y1_gen)
+Gen_Y1$Y2 <- abpar[1]*Y1_gen + Y1_gen^abpar[2] *qAGG(p=runif(Nsim),theta=Zpar)
+print(c(max(Gen_Y1$Y1),max(Gen_Y1$Y2)))
+print(max(Gen_Y1$Y1)>max(Gen_Y1$Y2))
+print(min(Gen_Y1$Y2))
+if (max(Gen_Y1$Y1) < max(Gen_Y1$Y2)) {x <- "#C11432"} else {x <- "black"}
+p[[i]] <- ggplot(Gen_Y1) + geom_point(aes(x=Y1,y=Y2),col=x) + ylim(c(-1,12)) + xlim(c(3.8,12)) +
+  geom_vline(xintercept=-log(2*(1-v)),linetype="dashed") +
+  # geom_text(x=11,y=6.5,label=paste0("Scale and shape\nparameters")) +
+  # geom_text(x=11,y=5,label=TeX(paste0("$\\alpha=",abpar[1]))) +
+  # geom_text(x=11,y=4,label=TeX(paste0("$\\beta=",abpar[2]))) +
+  # geom_text(x=11,y=3,label=TeX(paste0("$\\sigma_l=",Zpar[2]))) +
+  # geom_text(x=11,y=2,label=TeX(paste0("$\\sigma_u=",Zpar[3]))) +
+  # geom_text(x=11,y=1,label=TeX(paste0("$\\delta_l=",Zpar[4]))) +
+  # geom_text(x=11,y=0,label=TeX(paste0("$\\delta_u=",Zpar[5]))) +
+  labs(x=TeX("$Y_1$"),y=TeX("$Y_2$")) + coord_fixed(ratio=1) + ggtitle(paste0("Case ",i))
+}
+#plot_name <- paste0("Y1_Y2_",Zpar[2],"_",Zpar[3],"_",Zpar[4],"_",Zpar[5])
+plot_name <- paste0("Y1_Y2_diff_A2GG_new1")
+pall <- grid.arrange(p[[1]],p[[2]],p[[3]],p[[4]],p[[5]],p[[6]],p[[7]],p[[8]],p[[9]],p[[10]],p[[11]],p[[12]],ncol=3)
+ggsave(pall,filename=paste0(folder_name,plot_name,".png"),width=15,height=15)
+ggsave(pall,filename=paste0(folder_name,plot_name,".pdf"),width=15,height=15)
 
 
+Nrep <- 1000
+armse2 <- armse3 <- brmse2 <- brmse3 <- abias2 <- abias3 <- c() 
+for (i in 1:nrow(thetas)) {
+  a2 <- b2 <- a3 <- b3 <- c()
+set.seed(123)
+for (Nrepi in 1:Nrep) {
+# 1. simulate from HT model ---------------------------------------------------
+abpar <- as.numeric(ab[i,]) # set normin parameters
+Zpar <- as.numeric(thetas[i,]) # set A2GG residual parameters
+Y1_gen <- -log(2*(1-v)) + rexp(Nsim)
+Gen_Y1 <- data.frame(Y1=Y1_gen)
+Gen_Y1$Y2 <- abpar[1]*Y1_gen + Y1_gen^abpar[2] *qAGG(p=runif(Nsim),theta=Zpar)
+print(c(max(Gen_Y1$Y1),max(Gen_Y1$Y2)))
+print(max(Gen_Y1$Y1)>max(Gen_Y1$Y2))
+print(min(Gen_Y1$Y2))
+# 2. estimate HT method a and b-------------------------------------------------
+pe <- par_est(df=Gen_Y1,v=NA,given=1,margin = "Normal", method="sequential2",keef_constraints = 0)
+a2 <- append(a2,pe$a)
+b2 <- append(b2,pe$b)
+# 3. estimate A2GG method a and b-----------------------------------------------
+Y1 <- Gen_Y1[,1]
+Y2 <- Gen_Y1[,2]
+init_par <- c(0.8,0.2)
+opt <- optim(fn=NLL_AGG_onestep,x=data.frame(Y1,Y2),mu_hat=Zpar[1],sigl_hat = Zpar[2], sigu_hat = Zpar[3], deltal_hat = Zpar[4], deltau_hat = Zpar[5],par=init_par,control=list(maxit=2000))
+a3 <- append(a3,opt$par[1])
+b3 <- append(b3,opt$par[2])
+}
+
+# calculate root mean square error
+print(paste0("RMSE for alpha is ",round(sqrt(mean((a2 - ab[i,1])^2)),3)," for Heffernan and Tawn (2004) method and ",
+round(sqrt(mean((a3 - ab[i,1])^2)),3), " for known residual parameters"))
+print(paste0("RMSE for beta is ",round(sqrt(mean((b2 - ab[i,1])^2)),3)," for Heffernan and Tawn (2004) method and ",
+       round(sqrt(mean((b3 - ab[i,1])^2)),3), " for known residual parameters"))
+# record rmse
+armse2 <- append(armse2,sqrt(mean((a2 - ab[i,1])^2)))
+armse3 <- append(armse3,sqrt(mean((a3 - ab[i,1])^2)))
+brmse2 <- append(brmse2,sqrt(mean((b2 - ab[i,2])^2)))
+brmse3 <- append(brmse3,sqrt(mean((b3 - ab[i,2])^2)))
+
+
+# plot estimates --------------------------------------------------------------
+tmp3 <- rbind(data.frame(a=a2,b=b2,"method"="HT"),data.frame(a=a3,b=b3,"method"="A2GG")) %>% mutate("iteration"=rep(1:Nrep,2)) |> mutate(method=factor(method,levels=c("HT","A2GG")))
+plot_a <- function(tmp) { ggplot(tmp) + 
+    geom_density(aes(x=a,fill=method),alpha=0.5)+
+    xlab(TeX("${\\alpha}$")) +
+    ylab("Kernel smoothed density") + 
+    scale_fill_manual(values = c("HT" = "#009ADA", "A2GG" = "#C11432"),labels = c("HT"="Heffernan and Tawn (2004)","A2GG"="Residual parameters fixed"))  + theme(axis.text.y = element_text(angle = 90, vjust = 0.5),legend.title=element_blank()) + labs(col="") + xlim(c(0,1))
+}
+p1 <- plot_a(tmp=tmp3)
+# plot_name <- paste0("plot_alpha_density_HT_A2GG_case_",i)
+# ggsave(p1,filename=paste0(folder_name,plot_name,".png"),width=10,height=6) 
+# ggsave(p1,filename=paste0(folder_name,plot_name,".pdf"),width=10,height=6) 
+
+plot_b <- function(tmp) { ggplot(tmp) + 
+    geom_density(aes(x=b,fill=method),alpha=0.5)+
+    xlab(TeX("${\\beta}$")) +
+    ylab("Kernel smoothed density") + 
+    scale_fill_manual(values = c("HT" = "#009ADA", "A2GG" = "#C11432"),labels = c("HT"="Heffernan and Tawn (2004)","A2GG"="Residual parameters fixed"))  + theme(axis.text.y = element_text(angle = 90, vjust = 0.5),legend.title=element_blank()) + labs(col="") + xlim(c(0,1))
+}
+p2 <- plot_b(tmp=tmp3)
+# plot_name <- paste0("plot_beta_density_HT_A2GG")
+# ggsave(p2,filename=paste0(folder_name,plot_name,".png"),width=10,height=6) 
+# ggsave(p2,filename=paste0(folder_name,plot_name,".pdf"),width=10,height=6) 
+pall <- grid.arrange(p1+guides(fill="none"),p2 + theme(legend.position=c("inside"),legend.position.inside = c(0.75,0.45)),ncol=2)
+plot_name <- paste0("plot_alpha_beta_density_HT_A2GG_case_",i)
+ggsave(pall,filename=paste0(folder_name,plot_name,".png"),width=12,height=5) 
+ggsave(pall,filename=paste0(folder_name,plot_name,".pdf"),width=12,height=5) 
+
+# plot alpha, beta and beta hedgehog plot
+plot_ab <- function(tmp) { ggplot(tmp) + 
+    geom_line(aes(x=a,y=b,group=iteration),linewidth=0.1)+
+    geom_point(aes(x=a,y=b,col=method),size=0.3)+
+    xlab(TeX("${\\alpha}$")) + ylim(c(0,1)) + xlim(c(-0.1,1)) +
+    ylab(TeX("${\\beta}$")) + geom_point(aes(x=ab[i,1],y=ab[i,2]),shape=4) +
+    scale_color_manual(values = c("HT" = "#009ADA", "A2GG" = "#C11432"),labels = c("HT"="Heffernan and Tawn (2004)","A2GG"="Residual parameters fixed"))  + theme(axis.text.y = element_text(angle = 90, vjust = 0.5),legend.title=element_blank()) + labs(col="") + xlim(c(0,1))
+}
+p <- plot_ab(tmp=tmp3) 
+plot_name <- paste0("plot_ab_HT_A2GG_case_",i)
+ggsave(p,filename=paste0(folder_name,plot_name,".png"),width=6,height=4) 
+#ggsave(p,filename=paste0(folder_name,plot_name,".pdf"),width=10,height=6) 
+library(png)
+# load .png image
+img <- readPNG(paste0(folder_name,plot_name,".png"))
+# save as pdf
+pdf(paste0(folder_name,plot_name,".pdf"),width=6,height=4)
+grid::grid.raster(img)
+dev.off()
+}
+
+# 5.2. simulation study --------------------------------------------------------
 load("data_processed/paramest.rda",verbose=TRUE)
-pAIC <- ggplot(tmp) + geom_boxplot(aes(y=AIC,x=res,col=method)) + facet_wrap(~given,nrow=1) + scale_color_manual(values=c("Normal"="#070707","GenGaus"="#C11432","AGGdelta"="#009ADA","AGGsig"="#66A64F","AGG"="#FDD10A"),labels = c("Normal"="Gaussian","GenGaus"="Generalised Gaussian","AGgdelta"="AGGdelta","AGGsig"="AGG","AGG"=TeX("A$_2$GG"))) + labs(x="j",col="")
-plot_name <- "A2GG_AIC"
+tmp <- tmp |> rowid_to_column()
+tmp1 <- (tmp |> filter(method=="AGG"))
+tmp1 <- tmp1[rep(1:nrow(tmp1),n=5),]
+tmp <- tmp |> mutate(AICd=AIC-tmp1$AIC) |> filter(!method %in% c("AGG"))
+pAIC <- ggplot(tmp) + geom_boxplot(aes(y=AICd,x=res,col=method)) + geom_hline(aes(yintercept =0),linetype="dashed") +facet_wrap(~given,nrow=1) + scale_color_manual(values=c("Normal"="#070707","GenGaus"="#C11432","AGGdelta"="#009ADA","AGGsig"="#66A64F"),labels = c("Normal"="Gaussian","GenGaus"="Generalised Gaussian","AGgdelta"="AGGdelta","AGGsig"="AGG")) + labs(x="j",y=TeX("AIC difference with A$_2$GG"),col="")
+plot_name <- "A2GG_AIC1"
 ggsave(pAIC,filename=paste0(folder_name,plot_name,".png"),width=15,height=4)
 ggsave(pAIC,filename=paste0(folder_name,plot_name,".pdf"),width=15,height=4)
 
