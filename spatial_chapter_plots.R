@@ -159,7 +159,6 @@ misscol <- "aquamarine"
   plot_name <- "chi_bar_scatterplot_selected_sites"
   ggsave(p,filename=paste0(folder_name,plot_name,".png"),width=10,height=3)
   ggsave(p,filename=paste0(folder_name,plot_name,".pdf"),width=10,height=3)
-  
 
 # 1. chi outliers for Birmingham ----------------------------------------------
 # try as a function of longitude and latitude
@@ -774,7 +773,7 @@ phi1u <- sapply(1:length(sites_index_diagonal),FUN = function (i) as.numeric(st_
 phi2u <- sapply(1:length(sites_index_diagonal),FUN = function (i) as.numeric(st_drop_geometry( result[[i]][1,35])))
 phi1l <- sapply(1:length(sites_index_diagonal),FUN = function (i) as.numeric(st_drop_geometry( result[[i]][1,36])))
 phi2l <- sapply(1:length(sites_index_diagonal),FUN = function (i) as.numeric(st_drop_geometry( result[[i]][1,37])))
-tmp1 <- data.frame(phi1l,phi2l,phi1u,phi2u)
+tmp1_63 <- data.frame(phi1l,phi2l,phi1u,phi2u)
 
 uk_diag <- uk_diag %>% mutate(phi1u=NA,phi2u=NA,phi1l=NA,phi2l=NA)
 uk_diag$phi1u[sites_index_diagonal] <- phi1u
@@ -802,7 +801,7 @@ phi1u <- sapply(1:length(sites_index_diagonal),FUN = function (i) as.numeric(st_
 phi2u <- sapply(1:length(sites_index_diagonal),FUN = function (i) as.numeric(st_drop_geometry( tmp_phis_deltas[[i]][[12]][1,7])))
 phi1l <- sapply(1:length(sites_index_diagonal),FUN = function (i) as.numeric(st_drop_geometry( tmp_phis_deltas[[i]][[12]][1,8])))
 phi2l <- sapply(1:length(sites_index_diagonal),FUN = function (i) as.numeric(st_drop_geometry( tmp_phis_deltas[[i]][[12]][1,9])))
-tmp2 <- data.frame(phi1l,phi2l,phi1u,phi2u)
+tmp2_64 <- data.frame(phi1l,phi2l,phi1u,phi2u)
 tmp2
 tmp1
 tmp2-tmp1
