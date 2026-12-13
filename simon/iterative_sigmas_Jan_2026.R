@@ -146,7 +146,7 @@ par_est_mu <- function(z,v,given,res_margin_est) {
 #' @export
 #'
 #' @examples
-par_est_ite <- function(z,v,given,cond_site_dist, parest_site, Nite=10, show_ite=FALSE,deltal=NULL,deltau=NULL,phi0u=NULL,phi0l=0)  {
+par_est_ite <- function(z,v,given,cond_site_dist, parest_site, Nite=10, show_ite=FALSE,deltal=NULL,deltau=NULL,phi0u=NULL,phi0l=NULL)  {
   d <- ncol(z)
   N <- nrow(z)
   res <- 1:d[-given]
@@ -309,7 +309,7 @@ AGG_par_est_ite <- function(data_mod_Lap,site,v=0.9,Nite=10,sites = sites_index_
 }
 
 folder_name <- "Birmingham_Cromer_diagonal/new_iterative_sigmas_mu"
-result_new <- sapply(1:12,FUN = function(site_order){AGG_par_est_ite(site=site_order,data_mod_Lap = data_mod_Lap,sites = sites_index_diagonal,cond_site_names = site_name_diagonal,est_all_sf = est_all_sf,Nite=10,result=result_previous,deltal=deltal,deltau=deltau,folder_name = folder_name,phi0l=0)},simplify = FALSE)
+result_new <- sapply(1:12,FUN = function(site_order){AGG_par_est_ite(site=site_order,data_mod_Lap = data_mod_Lap,sites = sites_index_diagonal,cond_site_names = site_name_diagonal,est_all_sf = est_all_sf,Nite=10,result=result_previous,deltal=deltal,deltau=deltau,folder_name = folder_name)},simplify = FALSE)
 
 summary(result_new[[1]])
 
@@ -424,9 +424,9 @@ plot_AGG_diagnostics_method <- function(site=1,q=0.9,cond_site_names,grid20km=xy
 sapply(1:12,FUN=plot_AGG_diagnostics_method,method_name="Original_method",result=result_new,cond_site_names = site_name_diagonal)
 sapply(1:12,FUN=plot_AGG_diagnostics_method,method_name="New_iterative_approach",result=result_new,cond_site_names = site_name_diagonal)
 
-# repeat for phi0l also being estimated
-folder_name <- "Birmingham_Cromer_diagonal/new_iterative_sigmas_mu_phi0l_phiul"
-result_new <- sapply(1:12,FUN = function(site_order){AGG_par_est_ite(site=site_order,data_mod_Lap = data_mod_Lap,sites = sites_index_diagonal,phi0l=NULL,cond_site_names = site_name_diagonal,est_all_sf = est_all_sf,Nite=10,result=result_previous,deltal=deltal,deltau=deltau,folder_name = folder_name)},simplify = FALSE)
+# repeat for phi0l also being estimated (not needed)
+# folder_name <- "Birmingham_Cromer_diagonal/new_iterative_sigmas_mu_phi0l_phiul"
+# result_new <- sapply(1:12,FUN = function(site_order){AGG_par_est_ite(site=site_order,data_mod_Lap = data_mod_Lap,sites = sites_index_diagonal,phi0l=NULL,cond_site_names = site_name_diagonal,est_all_sf = est_all_sf,Nite=10,result=result_previous,deltal=deltal,deltau=deltau,folder_name = folder_name)},simplify = FALSE)
 # save data
 save(result_new, file="data_processed/iterative_phi0l_phi0u_estimates_Birmingham_Cromer_diagonal.RData")
 
