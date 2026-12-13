@@ -128,14 +128,15 @@ thetas[c(7,8,9),1] <- -0.5
 #thetas[c(7,8),5] <- 2.5
 #thetas <- thetas*2
 # set parameter values
-Nsim <- 500
-v <- 0.99
+Nsim <- 500 # sample size
+Nrep <- 1000 # number of replications
+v <- 0.99 # conditioning quantile threshold
 #ab <- c(0.5,0.25) # set alpha and beta
 ab <- data.frame("a"=rep(c(0.5,0.5,1,0),each=3),"b"=rep(c(0.5,0.25,0,0),each=3))
 p <- list()
 set.seed(1234)
 for (i in 1:nrow(thetas)) { 
-abpar <- as.numeric(ab[i,]) # set normin parameters
+abpar <- as.numeric(ab[i,]) # set norming parameters
 Zpar <- as.numeric(thetas[i,]) # set A2GG residual parameters
 # simulate from HT model
 Y1_gen <- -log(2*(1-v)) + rexp(Nsim)
@@ -162,11 +163,9 @@ pall <- grid.arrange(p[[1]],p[[2]],p[[3]],p[[4]],p[[5]],p[[6]],p[[7]],p[[8]],p[[
 ggsave(pall,filename=paste0(folder_name,plot_name,".png"),width=15,height=15)
 ggsave(pall,filename=paste0(folder_name,plot_name,".pdf"),width=15,height=15)
 
-
-Nrep <- 1000
-armse2 <- armse3 <- brmse2 <- brmse3 <- abias2 <- abias3 <- c() 
+armse2 <- armse3 <- brmse2 <- brmse3 <- abias2 <- abias3 <- armse1 <- brmse1 <- abias1 <-  c() 
 for (i in 1:nrow(thetas)) {
-  a2 <- b2 <- a3 <- b3 <- c()
+  a2 <- b2 <- a3 <- b3 <- a1 <- b1 <- c()
 set.seed(123)
 for (Nrepi in 1:Nrep) {
 # 1. simulate from HT model ---------------------------------------------------
@@ -189,6 +188,10 @@ init_par <- c(0.8,0.2)
 opt <- optim(fn=NLL_AGG_onestep,x=data.frame(Y1,Y2),mu_hat=Zpar[1],sigl_hat = Zpar[2], sigu_hat = Zpar[3], deltal_hat = Zpar[4], deltau_hat = Zpar[5],par=init_par,control=list(maxit=2000))
 a3 <- append(a3,opt$par[1])
 b3 <- append(b3,opt$par[2])
+# 1. estimate HT method fixed mean and variance -------------------------------
+opt <- optim(fn=NLL_AGG_onestep,x=data.frame(Y1,Y2),mu_hat=AGG_mean(theta=Zpar),sigl_hat = sqrt(2*AGG_variance(theta = Zpar)), sigu_hat = sqrt(2*AGG_variance(theta = Zpar)), deltal_hat = 2, deltau_hat = 2,par=init_par,control=list(maxit=2000))
+a1 <- append(a1,opt$par[1])
+b1 <- append(b1,opt$par[2])
 }
 
 # calculate root mean square error
@@ -201,6 +204,13 @@ armse2 <- append(armse2,sqrt(mean((a2 - ab[i,1])^2)))
 armse3 <- append(armse3,sqrt(mean((a3 - ab[i,1])^2)))
 brmse2 <- append(brmse2,sqrt(mean((b2 - ab[i,2])^2)))
 brmse3 <- append(brmse3,sqrt(mean((b3 - ab[i,2])^2)))
+armse1 <- append(armse1,sqrt(mean((a1 - ab[i,1])^2)))
+brmse1 <- append(brmse1,sqrt(mean((b1 - ab[i,2])^2)))
+
+# record bias
+abias2 <- append(abias2,mean(a2 - ab[i,1]))
+abias3 <- append(abias3,mean(a3 - ab[i,1]))
+abias1 <- append(abias1,mean(a1 - ab[i,1]))
 
 
 # plot estimates --------------------------------------------------------------
@@ -251,6 +261,13 @@ pdf(paste0(folder_name,plot_name,".pdf"),width=6,height=4)
 grid::grid.raster(img)
 dev.off()
 }
+
+# save bias and rmse in a table
+#tmp <- data.frame(abias2,abias3,armse2,armse3,brmse2,brmse3)
+tmp <- data.frame(abias2,abias3,armse2,armse3,brmse2,brmse3,armse1,brmse1,abias1)
+
+library(xtable)
+xtable::xtable(x=tmp*1000,caption = "Bias of $\\alpha$ and root mean square error of $\\alpha$ and $\\beta$ estimates, rounded to 3 decimal places and multiplied by $1000$.",label="tab:bias_rmse_a_b",digits=0)
 
 # 5.2. simulation study --------------------------------------------------------
 load("data_processed/paramest.rda",verbose=TRUE)
