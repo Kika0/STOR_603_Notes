@@ -242,7 +242,7 @@ AGG_par_est_ite <- function(data_mod_Lap,site,v=0.9,Nite=10,sites = sites_index_
   # normalise distance using a common constant
   distnorm <- dist_tmp/1000000
   print(summary(distnorm))
-  parest_site <- st_drop_geometry(result[[site]]) %>% dplyr::select(sigl_ite_sigl,sigu_ite_sigu,deltal_ite,deltau_ite) %>% na.omit()
+  parest_site <- st_drop_geometry(result[[site]]) %>% dplyr::select(sigl_ite_sig,sigu_ite_sig,deltal_ite,deltau_ite) %>% na.omit()
   names(parest_site) <- c("sigl","sigu","deltal","deltau")
   # calculate observed residuals
   aest <- discard(est_all_sf %>% filter(cond_site==cond_site_name) %>% pull(a),is.na)
@@ -424,9 +424,9 @@ plot_AGG_diagnostics_method <- function(site=1,q=0.9,cond_site_names,grid20km=xy
 sapply(1:12,FUN=plot_AGG_diagnostics_method,method_name="Original_method",result=result_new,cond_site_names = site_name_diagonal)
 sapply(1:12,FUN=plot_AGG_diagnostics_method,method_name="New_iterative_approach",result=result_new,cond_site_names = site_name_diagonal)
 
-# repeat for phi0l also being estimated (not needed)
-# folder_name <- "Birmingham_Cromer_diagonal/new_iterative_sigmas_mu_phi0l_phiul"
-# result_new <- sapply(1:12,FUN = function(site_order){AGG_par_est_ite(site=site_order,data_mod_Lap = data_mod_Lap,sites = sites_index_diagonal,phi0l=NULL,cond_site_names = site_name_diagonal,est_all_sf = est_all_sf,Nite=10,result=result_previous,deltal=deltal,deltau=deltau,folder_name = folder_name)},simplify = FALSE)
+# repeat for phi0l also being estimated
+folder_name <- "Birmingham_Cromer_diagonal/new_iterative_sigmas_mu_phi0l_phi0u"
+result_new <- sapply(1:12,FUN = function(site_order){AGG_par_est_ite(site=site_order,data_mod_Lap = data_mod_Lap,sites = sites_index_diagonal,phi0l=NULL,cond_site_names = site_name_diagonal,est_all_sf = est_all_sf,Nite=10,result=result_previous,deltal=deltal_con,deltau=deltau_con,folder_name = folder_name)},simplify = FALSE)
 # save data
 save(result_new, file="data_processed/iterative_phi0l_phi0u_estimates_Birmingham_Cromer_diagonal.RData")
 
@@ -439,7 +439,7 @@ result_new <- AGG_par_est_ite(site=1,data_mod_Lap = data_mod_Lap,sites = London_
 # save data
 save(result_new, file="data_processed/iterative_phi0l_phi0u_estimates_London.RData")
 
-
+folder_name <- "Birmingham_Cromer_diagonal/new_section_65"
 sapply(1:12,FUN=plot_AGG_diagnostics_method,method_name="Original_method",result=result_new,cond_site_names = site_name_diagonal)
 sapply(1:12,FUN=plot_AGG_diagnostics_method,method_name="New_iterative_approach",result=result_new,cond_site_names = site_name_diagonal)
 
