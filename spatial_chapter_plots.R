@@ -767,7 +767,7 @@ ggsave(p3,filename=paste0(folder_name,plot_name,".png"),width=13,height=5)
 ggsave(p3,filename=paste0(folder_name,plot_name,".pdf"),width=13,height=5)
 
 # plot deltas
-load("data_processed/iterative_sigmas_estimates_Birmingham_Cromer_diagonal.RData")
+load("data_processed/iterative_sigmas_estimates_Birmingham_Cromer_diagonal.RData",verbose=TRUE)
 # examine output
 phi1u <- sapply(1:length(sites_index_diagonal),FUN = function (i) as.numeric(st_drop_geometry( result[[i]][1,34])))
 phi2u <- sapply(1:length(sites_index_diagonal),FUN = function (i) as.numeric(st_drop_geometry( result[[i]][1,35])))
@@ -829,4 +829,9 @@ p3 <- grid.arrange(p2 + theme(legend.position="none"),p1,ncol=2)
 plot_name <- "sigmas_distance_all_sites_fixed_delta_abmu"
 ggsave(p3,filename=paste0(folder_name,plot_name,".png"),width=13,height=5)
 ggsave(p3,filename=paste0(folder_name,plot_name,".pdf"),width=13,height=5)
+
+# plots for Section 6.4 -------------------------------------------------------
+load("data_processed/iterative_phi0l_phi0u_estimates_Birmingham_Cromer_diagonal.RData",verbose = TRUE)
+load("data_processed/N9000_sequential2_AGG_diagonal_sites_Birmingham_Cromer90.RData",verbose=TRUE)
+est_all <- as.data.frame(est_all_sf)
 
