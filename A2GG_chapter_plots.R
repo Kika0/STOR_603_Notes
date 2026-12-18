@@ -5,6 +5,7 @@ library(sf)
 library(tmap)
 library(evd)
 library(LaplacesDemon)
+library(xtable)
 
 theme_set(theme_bw())
 theme_replace(
@@ -127,10 +128,6 @@ thetas[8,c(2,3,4,5)] <- thetas[8,c(3,2,5,4)] # switch to avoid too heavy upper t
 thetas[c(7,8,9),1] <- -0.5
 #thetas[c(7,8),5] <- 2.5
 #thetas <- thetas*2
-# set parameter values
-Nsim <- 500 # sample size
-Nrep <- 1000 # number of replications
-v <- 0.99 # conditioning quantile threshold
 #ab <- c(0.5,0.25) # set alpha and beta
 ab <- data.frame("a"=rep(c(0.5,0.5,1,0),each=3),"b"=rep(c(0.5,0.25,0,0),each=3))
 p <- list()
@@ -163,13 +160,17 @@ pall <- grid.arrange(p[[1]],p[[2]],p[[3]],p[[4]],p[[5]],p[[6]],p[[7]],p[[8]],p[[
 ggsave(pall,filename=paste0(folder_name,plot_name,".png"),width=15,height=15)
 ggsave(pall,filename=paste0(folder_name,plot_name,".pdf"),width=15,height=15)
 
+# set parameter values
+Nsim <- 500 # sample size
+Nrep <- 1000 # number of replications
+v <- 0.99 # conditioning quantile threshold
 armse2 <- armse3 <- brmse2 <- brmse3 <- abias2 <- abias3 <- armse1 <- brmse1 <- abias1 <-  c() 
+set.seed(123)
 for (i in 1:nrow(thetas)) {
   a2 <- b2 <- a3 <- b3 <- a1 <- b1 <- c()
-set.seed(123)
 for (Nrepi in 1:Nrep) {
 # 1. simulate from HT model ---------------------------------------------------
-abpar <- as.numeric(ab[i,]) # set normin parameters
+abpar <- as.numeric(ab[i,]) # set norming parameters
 Zpar <- as.numeric(thetas[i,]) # set A2GG residual parameters
 Y1_gen <- -log(2*(1-v)) + rexp(Nsim)
 Gen_Y1 <- data.frame(Y1=Y1_gen)
@@ -214,12 +215,12 @@ abias1 <- append(abias1,mean(a1 - ab[i,1]))
 
 
 # plot estimates --------------------------------------------------------------
-tmp3 <- rbind(data.frame(a=a2,b=b2,"method"="HT"),data.frame(a=a3,b=b3,"method"="A2GG")) %>% mutate("iteration"=rep(1:Nrep,2)) |> mutate(method=factor(method,levels=c("HT","A2GG")))
+tmp3 <- rbind(data.frame(a=a2,b=b2,"method"="G"),data.frame(a=a1,b=b1,"method"="G0"),data.frame(a=a3,b=b3,"method"="A2GG")) %>% mutate("iteration"=rep(1:Nrep,3)) |> mutate(method=factor(method,levels=c("G","G0","A2GG")))
 plot_a <- function(tmp) { ggplot(tmp) + 
     geom_density(aes(x=a,fill=method),alpha=0.5)+
     xlab(TeX("${\\alpha}$")) +
     ylab("Kernel smoothed density") + 
-    scale_fill_manual(values = c("HT" = "#009ADA", "A2GG" = "#C11432"),labels = c("HT"="Heffernan and Tawn (2004)","A2GG"="Residual parameters fixed"))  + theme(axis.text.y = element_text(angle = 90, vjust = 0.5),legend.title=element_blank()) + labs(col="") + xlim(c(0,1))
+    scale_fill_manual(values = c("G" = "#009ADA","G0"="#66A64F" ,"A2GG" = "#C11432"),labels = c("G"=TeX("Method $G$"),"G0"=TeX("Method $G_0$") ,"A2GG"=TeX("Method $A_2GG_0$"))) + theme(axis.text.y = element_text(angle = 90, vjust = 0.5),legend.title=element_blank()) + labs(col="") + xlim(c(0,1))
 }
 p1 <- plot_a(tmp=tmp3)
 # plot_name <- paste0("plot_alpha_density_HT_A2GG_case_",i)
@@ -230,13 +231,13 @@ plot_b <- function(tmp) { ggplot(tmp) +
     geom_density(aes(x=b,fill=method),alpha=0.5)+
     xlab(TeX("${\\beta}$")) +
     ylab("Kernel smoothed density") + 
-    scale_fill_manual(values = c("HT" = "#009ADA", "A2GG" = "#C11432"),labels = c("HT"="Heffernan and Tawn (2004)","A2GG"="Residual parameters fixed"))  + theme(axis.text.y = element_text(angle = 90, vjust = 0.5),legend.title=element_blank()) + labs(col="") + xlim(c(0,1))
+    scale_fill_manual(values = c("G" = "#009ADA","G0"="#66A64F" , "A2GG" = "#C11432"),labels = c("G"=TeX("Method $G$"),"G0"=TeX("Method $G_0$") ,"A2GG"=TeX("Method $A_2GG_0$")))  + theme(axis.text.y = element_text(angle = 90, vjust = 0.5),legend.title=element_blank()) + labs(col="") + xlim(c(0,1))
 }
 p2 <- plot_b(tmp=tmp3)
 # plot_name <- paste0("plot_beta_density_HT_A2GG")
 # ggsave(p2,filename=paste0(folder_name,plot_name,".png"),width=10,height=6) 
 # ggsave(p2,filename=paste0(folder_name,plot_name,".pdf"),width=10,height=6) 
-pall <- grid.arrange(p1+guides(fill="none"),p2 + theme(legend.position=c("inside"),legend.position.inside = c(0.75,0.45)),ncol=2)
+pall <- grid.arrange(p1+guides(fill="none"),p2 + theme(legend.position=c("inside"),legend.position.inside = c(0.75,0.55)),ncol=2)
 plot_name <- paste0("plot_alpha_beta_density_HT_A2GG_case_",i)
 ggsave(pall,filename=paste0(folder_name,plot_name,".png"),width=12,height=5) 
 ggsave(pall,filename=paste0(folder_name,plot_name,".pdf"),width=12,height=5) 
@@ -247,7 +248,7 @@ plot_ab <- function(tmp) { ggplot(tmp) +
     geom_point(aes(x=a,y=b,col=method),size=0.3)+
     xlab(TeX("${\\alpha}$")) + ylim(c(0,1)) + xlim(c(-0.1,1)) +
     ylab(TeX("${\\beta}$")) + geom_point(aes(x=ab[i,1],y=ab[i,2]),shape=4) +
-    scale_color_manual(values = c("HT" = "#009ADA", "A2GG" = "#C11432"),labels = c("HT"="Heffernan and Tawn (2004)","A2GG"="Residual parameters fixed"))  + theme(axis.text.y = element_text(angle = 90, vjust = 0.5),legend.title=element_blank()) + labs(col="") + xlim(c(0,1))
+    scale_color_manual(values = c("G" = "#009ADA","G0"="#66A64F" , "A2GG" = "#C11432"),labels = c("G"=TeX("Method $G$"),"G0"=TeX("Method $G_0$") ,"A2GG"=TeX("Method $A_2GG_0$")))  + theme(axis.text.y = element_text(angle = 90, vjust = 0.5),legend.title=element_blank()) + labs(col="") + xlim(c(0,1))
 }
 p <- plot_ab(tmp=tmp3) 
 plot_name <- paste0("plot_ab_HT_A2GG_case_",i)
@@ -264,29 +265,34 @@ dev.off()
 
 # save bias and rmse in a table
 #tmp <- data.frame(abias2,abias3,armse2,armse3,brmse2,brmse3)
-tmp <- data.frame(abias2,abias3,armse2,armse3,brmse2,brmse3,armse1,brmse1,abias1)
-
-library(xtable)
-xtable::xtable(x=tmp*1000,caption = "Bias of $\\alpha$ and root mean square error of $\\alpha$ and $\\beta$ estimates, rounded to 3 decimal places and multiplied by $1000$.",label="tab:bias_rmse_a_b",digits=0)
+tmp1 <- data.frame(abias2,abias1,abias3) # table of bias
+tmp2 <- data.frame(armse2,armse1,armse3,brmse2,brmse1,brmse3) # table of rmse
 
 # 5.2. simulation study --------------------------------------------------------
 load("data_processed/paramest.rda",verbose=TRUE)
-tmp <- tmp |> rowid_to_column()
+tmp <- tmp |> rowid_to_column() |> mutate("iteration"=rep(1:100,each=100))
+tmp <- tmp |> mutate("case_ID"=paste0(iteration,"_",given,"_",res))
+tmp2 <- 
 tmp1 <- (tmp |> filter(method=="AGG"))
 tmp1 <- tmp1[rep(1:nrow(tmp1),n=5),]
-tmp <- tmp |> mutate(AICd=AIC-tmp1$AIC) |> filter(!method %in% c("AGG"))
-pAIC <- ggplot(tmp) + geom_boxplot(aes(y=AICd,x=res,col=method)) + geom_hline(aes(yintercept =0),linetype="dashed") +facet_wrap(~given,nrow=1) + scale_color_manual(values=c("Normal"="#070707","GenGaus"="#C11432","AGGdelta"="#009ADA","AGGsig"="#66A64F"),labels = c("Normal"="Gaussian","GenGaus"="Generalised Gaussian","AGgdelta"="AGGdelta","AGGsig"="AGG")) + labs(x="j",y=TeX("AIC difference with A$_2$GG"),col="")
+tmp <- tmp |> mutate(AICd=-AIC+tmp1$AIC) |> filter(!method %in% c("AGG"))
+pAIC <- ggplot(tmp) + geom_boxplot(aes(y=AICd,x=res,col=method)) + geom_hline(aes(yintercept =0),linetype="dashed") +facet_wrap(~given,nrow=1) + scale_color_manual(values=c("Normal"="#070707","GenGaus"="#C11432","AGGdelta"="#009ADA","AGGsig"="#66A64F"),labels = c("Normal"="Gaussian","GenGaus"="Generalised Gaussian","AGgdelta"="AGGdelta","AGGsig"="AGG")) + labs(x="j",y=TeX("AIC difference from A$_2$GG"),col="")
 plot_name <- "A2GG_AIC1"
 ggsave(pAIC,filename=paste0(folder_name,plot_name,".png"),width=15,height=4)
 ggsave(pAIC,filename=paste0(folder_name,plot_name,".pdf"),width=15,height=4)
+pAIC <- ggplot(tmp |> filter(!method %in% "Normal")) + geom_boxplot(aes(y=AICd,x=res,col=method)) + geom_hline(aes(yintercept =0),linetype="dashed") +facet_wrap(~given,nrow=1) + scale_color_manual(values=c("Normal"="#070707","GenGaus"="#C11432","AGGdelta"="#009ADA","AGGsig"="#66A64F"),labels = c("Normal"="Gaussian","GenGaus"="Generalised Gaussian","AGgdelta"="AGGdelta","AGGsig"="AGG")) + labs(x="j",y=TeX("AIC difference from A$_2$GG"),col="")
+plot_name <- "A2GG_AIC2"
+ggsave(pAIC,filename=paste0(folder_name,plot_name,".png"),width=15,height=4)
+ggsave(pAIC,filename=paste0(folder_name,plot_name,".pdf"),width=15,height=4)
 
-tmpsum <- tmp %>% filter(given=="1") %>% mutate(ite=rep(1:100,each=20))%>% mutate(dependence=factor(abs(as.numeric(given)-as.numeric(res)))) %>% group_by(given,res,ite) %>% slice(which.min(AIC)) %>% group_by(method,dependence) %>% summarise(count=n()) %>% arrange(-count)
+#tmpsum <- tmp %>% filter(given=="1") %>% mutate(ite=rep(1:100,each=20))%>% mutate(dependence=factor(abs(as.numeric(given)-as.numeric(res)))) %>% group_by(given,res,ite) %>% slice(which.min(AIC)) %>% group_by(method,dependence) %>% summarise(count=n()) %>% arrange(-count)
+tmpsum <- tmp %>% mutate(dependence=factor(abs(as.numeric(given)-as.numeric(res)))) %>% group_by(case_ID) %>% slice(which.min(AIC)) %>% group_by(method,dependence) %>% summarise(count=n()) %>% arrange(-count)
 
-tmp %>% filter(given=="1") %>% group_by(method) %>% summarise(sum=sum(AIC)) %>% arrange(sum)
+#tmp %>% filter(given=="1") %>% group_by(method) %>% summarise(sum=sum(AIC)) %>% arrange(sum)
 
 pAICcount <- ggplot(tmpsum) + geom_bar(aes(x=reorder(method,-count),y=count,fill=dependence),position="stack",stat="identity")+ scale_fill_manual(values=c("1"="#070707","2"="#C11432","3"="#009ADA","4"="#66A64F","5"="#FDD10A")) + scale_x_discrete(labels = c("Normal"="Gaussian","GenGaus"="Generalised Gaussian","AGgdelta"="AGGdelta","AGGsig"="AGG","AGG"=TeX("A$_2$GG"))) +
-  labs(x="Distribution for residual margins",y="Count",fill="Dependence\nlevel") 
+  labs(x="Distribution for residual margins",y="Count",fill="Dependence\nlag") 
 
-plot_name <- "A2GG_AICcount"
+plot_name <- "A2GG_AICcount1"
 ggsave(pAICcount,filename=paste0(folder_name,plot_name,".png"),width=8,height=4)
 ggsave(pAICcount,filename=paste0(folder_name,plot_name,".pdf"),width=8,height=4)
